@@ -579,5 +579,32 @@ describe('gameController flow', () => {
         expect(dialog.classList.contains('hidden')).toBe(true);
       });
     });
+
+    test('win, then Home, then Continue starts the next level', () => {
+      startGame();
+      expect(gameState.level).toBe(1);
+
+      // Simulate level 1 win: board locked, Level Complete modal open, next level saved
+      gameState.levelComplete = true;
+      dom.nextLevelModal.classList.remove('hidden');
+      storageMock.loadGameProgress.mockReturnValue({
+        level: 2,
+        lives: INITIAL_LIVES,
+        score: 0,
+        totalScore: 100,
+        movesLeft: mockLevels[1].moves,
+        timer: mockLevels[1].timer,
+        objectives: { betaLeft: 3 },
+        boardState: null,
+      });
+
+      showMenu();
+      expect(dom.nextLevelModal.classList.contains('hidden')).toBe(true);
+
+      continueGame();
+      expect(gameState.level).toBe(2);
+      expect(gameState.levelComplete).toBe(false);
+      storageMock.loadGameProgress.mockReturnValue(null);
+    });
   });
 });

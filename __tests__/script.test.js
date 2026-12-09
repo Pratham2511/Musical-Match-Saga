@@ -149,17 +149,15 @@ describe('script.js entry point', () => {
     expect(isHidden('restartLevelModal')).toBe(true);
   });
 
-  test('next level modal buttons move on or hide the modal', () => {
+  test('next level modal buttons move on or go to the menu', () => {
+    byId('nextLevelModal').classList.remove('hidden');
     byId('confirmNextLevelBtn').click();
     expect(gc.nextLevel).toHaveBeenCalledTimes(1);
 
     byId('nextLevelModal').classList.remove('hidden');
-    byId('cancelNextLevelBtn').click();
+    byId('nextLevelHomeBtn').click();
     expect(isHidden('nextLevelModal')).toBe(true);
-
-    byId('nextLevelModal').classList.remove('hidden');
-    byId('closeNextLevelModal').click();
-    expect(isHidden('nextLevelModal')).toBe(true);
+    expect(gc.showMenu).toHaveBeenCalledTimes(1);
   });
 
   test('game over modal buttons play again or go to the menu', () => {

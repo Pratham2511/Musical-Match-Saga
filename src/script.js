@@ -140,14 +140,10 @@ function bindEvents() {
   if (dom.confirmNextLevelBtn) {
     dom.confirmNextLevelBtn.addEventListener('click', nextLevel);
   }
-  if (dom.cancelNextLevelBtn) {
-    dom.cancelNextLevelBtn.addEventListener('click', () => {
+  if (dom.nextLevelHomeBtn) {
+    dom.nextLevelHomeBtn.addEventListener('click', () => {
       hideElement(dom.nextLevelModal);
-    });
-  }
-  if (dom.closeNextLevelModal) {
-    dom.closeNextLevelModal.addEventListener('click', () => {
-      hideElement(dom.nextLevelModal);
+      showMenu();
     });
   }
 
