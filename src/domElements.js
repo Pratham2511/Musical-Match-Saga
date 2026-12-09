@@ -38,8 +38,7 @@ export const closeRestartModal = document.getElementById('closeRestartModal');
 // Next level modal
 export const nextLevelModal = document.getElementById('nextLevelModal');
 export const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn');
-export const cancelNextLevelBtn = document.getElementById('cancelNextLevelBtn');
-export const closeNextLevelModal = document.getElementById('closeNextLevelModal');
+export const nextLevelHomeBtn = document.getElementById('nextLevelHomeBtn');
 
 // How to play modal
 export const howToPlayModal = document.getElementById('howToPlayModal');
