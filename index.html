@@ -38,8 +38,11 @@
         </style>
 </head>
 <body>
-    <noscript><p class="noscript-message">Musical Match Saga needs JavaScript. Turn it on in your browser settings, then reload the page.</p></noscript>
-    <div class="container home-active game-active" role="main" aria-label="Game Home Screen">
+    <noscript>
+        <style>.menu { display: none; }</style>
+        <p class="noscript-message">Musical Match Saga needs JavaScript. Turn it on in your browser settings, then reload the page.</p>
+    </noscript>
+    <div class="container home-active" role="main" aria-label="Game Home Screen">
 
         <!-- HOME TOP — title and subtitle -->
         <div class="home-top">
@@ -63,7 +66,7 @@
                 <div id="highScoreDisplay" class="high-score hidden" aria-live="polite">Best Score: 0</div>
                 <div id="highestLevelDisplay" class="highest-level hidden" aria-live="polite">Highest Level: 0</div>
             </div>
-            <div class="menu hidden" role="navigation" aria-label="Main Menu">
+            <div class="menu" role="navigation" aria-label="Main Menu">
                 <button id="playBtn"><span class="menu-icon" aria-hidden="true">🎮</span>Play Game</button>
                 <button id="continueBtn" class="hidden">
                     <span class="continue-main">

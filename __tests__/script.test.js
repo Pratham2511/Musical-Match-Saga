@@ -54,6 +54,20 @@ function storageEvent(key) {
 describe('script.js entry point', () => {
   const initCalls = {};
 
+  test('HTML starts in home mode with the menu visible and keeps the no-script notice', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const initialDocument = new DOMParser().parseFromString(html, 'text/html');
+    const container = initialDocument.querySelector('.container');
+    const menu = initialDocument.querySelector('.menu');
+
+    expect(container.classList.contains('home-active')).toBe(true);
+    expect(container.classList.contains('game-active')).toBe(false);
+    expect(menu.classList.contains('hidden')).toBe(false);
+    expect(initialDocument.querySelector('noscript').textContent)
+      .toContain('Musical Match Saga needs JavaScript');
+    expect(html).toContain('<style>.menu { display: none; }</style>');
+  });
+
   beforeAll(async () => {
     loadRealPage();
     // jsdom renders <dialog>, but does not implement its open/close methods.

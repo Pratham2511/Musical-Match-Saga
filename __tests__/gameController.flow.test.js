@@ -104,6 +104,7 @@ import {
   handleSavedGameChangedElsewhere,
   useThisTab,
   leaveForOtherTab,
+  showGameUI,
   showMenu,
 } from '../src/gameController.js';
 
@@ -264,6 +265,14 @@ describe('gameController flow', () => {
     expect(storageMock.clearGameProgress).toHaveBeenCalled();
     expect(gameState.level).toBe(1);
     expect(dom.gameBoardContainer.classList.contains('hidden')).toBe(false);
+  });
+
+  test('game UI activates game mode and returning to the menu restores home mode', () => {
+    showGameUI();
+    expect(dom.container.classList.contains('game-active')).toBe(true);
+
+    showMenu();
+    expect(dom.container.classList.contains('game-active')).toBe(false);
   });
 
   test('restartGameFromBeginning clears progress then starts a new game', () => {
