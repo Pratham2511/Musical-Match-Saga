@@ -28,6 +28,7 @@ jest.mock('../src/storage.js', () => ({
   clearGameProgress: jest.fn(),
   saveGameProgress: jest.fn(),
   saveLevelStart: jest.fn(() => true),
+  saveTimerMode: jest.fn(() => true),
   canSave: jest.fn(() => true),
   // Real validators, so continueGame's handling of bad saves is tested for real.
   isValidSaveExceptBoard: jest.requireActual('../src/storage.js').isValidSaveExceptBoard,
@@ -106,6 +107,7 @@ import {
   leaveForOtherTab,
   showGameUI,
   showMenu,
+  setTimerMode,
 } from '../src/gameController.js';
 
 function validBoard(symbol = SYMBOLS[0]) {
@@ -684,6 +686,27 @@ describe('gameController flow', () => {
       expect(gameState.level).toBe(2);
       expect(gameState.levelComplete).toBe(false);
       storageMock.loadGameProgress.mockReturnValue(null);
+    });
+  });
+
+  describe('setTimerMode', () => {
+    test.each(['unknown', 'toString'])('leaves gameState.timerMode unchanged and saves nothing for unknown mode %s', (mode) => {
+      gameState.timerMode = 'normal';
+
+      setTimerMode(mode);
+
+      expect(gameState.timerMode).toBe('normal');
+      expect(storageMock.saveTimerMode).not.toHaveBeenCalled();
+    });
+
+    test('sets gameState.timerMode to extra and calls saveTimerMode', () => {
+      gameState.timerMode = 'normal';
+
+      setTimerMode('extra');
+
+      expect(gameState.timerMode).toBe('extra');
+      expect(storageMock.saveTimerMode).toHaveBeenCalledTimes(1);
+      expect(storageMock.saveTimerMode).toHaveBeenCalledWith('extra');
     });
   });
 });
