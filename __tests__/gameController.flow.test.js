@@ -154,8 +154,11 @@ describe('gameController flow', () => {
     dom.congratsFinalScore = el();
     dom.confirmHomeModal = el(true);
     dom.otherTabModal = el(true);
+    dom.otherTabMessage = document.createElement('p');
     dom.otherTabUseThisBtn = el();
+    dom.otherTabUseThisBtn.textContent = 'Keep this game';
     dom.otherTabGoHomeBtn = el();
+    dom.otherTabGoHomeBtn.textContent = "Keep the other tab's game";
 
     // Reset the shared gameState singleton to a known baseline.
     Object.assign(gameState, {
@@ -603,6 +606,97 @@ describe('gameController flow', () => {
       leaveForOtherTab();
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
       expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+    });
+
+    test('with a save in another tab it offers to keep either game', () => {
+      dom.gameBoardContainer.classList.remove('hidden');
+      storageMock.loadGameProgress.mockReturnValue({ level: 1 });
+
+      handleSavedGameChangedElsewhere();
+
+      expect(dom.otherTabMessage.textContent).toBe(
+        'Your game was saved in another tab. Which game do you want to keep?'
+      );
+      expect(dom.otherTabGoHomeBtn.classList.contains('hidden')).toBe(false);
+      expect(dom.otherTabUseThisBtn.textContent).toBe('Keep this game');
+      storageMock.loadGameProgress.mockReturnValue(null);
+    });
+
+    test('when the other tab deleted the save it offers to keep playing this game', () => {
+      dom.gameBoardContainer.classList.remove('hidden');
+      storageMock.loadGameProgress.mockReturnValue(null);
+
+      handleSavedGameChangedElsewhere();
+
+      expect(dom.otherTabMessage.textContent).toBe(
+        'Your game in another tab has ended. Keep playing this one?'
+      );
+      expect(dom.otherTabGoHomeBtn.classList.contains('hidden')).toBe(true);
+      expect(dom.otherTabUseThisBtn.textContent).toBe('Keep playing');
+
+      useThisTab();
+      expect(storageMock.saveGameProgress).toHaveBeenCalled();
+    });
+
+    test('announces the same message it displays', () => {
+      const announcer = document.createElement('div');
+      announcer.id = 'sr-announcer';
+      document.body.appendChild(announcer);
+      jest.useFakeTimers();
+      try {
+        dom.gameBoardContainer.classList.remove('hidden');
+
+        storageMock.loadGameProgress.mockReturnValue({ level: 1 });
+        handleSavedGameChangedElsewhere();
+        jest.runAllTimers();
+        expect(announcer.textContent).toBe(
+          'Your game was saved in another tab. Which game do you want to keep?'
+        );
+
+        dom.otherTabModal.classList.add('hidden');
+        storageMock.loadGameProgress.mockReturnValue(null);
+        handleSavedGameChangedElsewhere();
+        jest.runAllTimers();
+        expect(announcer.textContent).toBe(
+          'Your game in another tab has ended. Keep playing this one?'
+        );
+      } finally {
+        jest.useRealTimers();
+        announcer.remove();
+        storageMock.loadGameProgress.mockReturnValue(null);
+      }
+    });
+
+    test('updates the open modal when the other tab then deletes its save, without restarting the timer', () => {
+      jest.useFakeTimers();
+      try {
+        dom.gameBoardContainer.classList.remove('hidden');
+        gameState.timerActive = true;
+        storageMock.loadGameProgress.mockReturnValue({ level: 1 });
+        handleSavedGameChangedElsewhere();
+        expect(dom.otherTabGoHomeBtn.classList.contains('hidden')).toBe(false);
+        timerMock.stopTimer.mockClear();
+        timerMock.startTimer.mockClear();
+
+        storageMock.loadGameProgress.mockReturnValue(null);
+        handleSavedGameChangedElsewhere();
+
+        expect(dom.otherTabMessage.textContent).toBe(
+          'Your game in another tab has ended. Keep playing this one?'
+        );
+        expect(dom.otherTabGoHomeBtn.classList.contains('hidden')).toBe(true);
+        expect(dom.otherTabUseThisBtn.textContent).toBe('Keep playing');
+        expect(timerMock.startTimer).not.toHaveBeenCalled();
+        expect(timerMock.stopTimer).not.toHaveBeenCalled();
+
+        // timerWasActive was kept from the first event, so the timer resumes
+        useThisTab();
+        expect(gameState.timerActive).toBe(true);
+        expect(timerMock.startTimer).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+        storageMock.loadGameProgress.mockReturnValue(null);
+      }
     });
 
     test('Use this tab after a win re-saves the next level', () => {
