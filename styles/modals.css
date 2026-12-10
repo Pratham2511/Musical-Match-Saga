@@ -205,7 +205,7 @@
 #congratsPlayAgainBtn,
 #otherTabUseThisBtn,
 #cancelHomeBtn,
-#cancelNextLevelBtn,
+#nextLevelHomeBtn,
 #cancelRestartBtn,
 #gameOverHomeBtn,
 #congratsHomeBtn,
@@ -233,20 +233,23 @@
   color: #fff;
 }
 
-#confirmHomeBtn:hover,
-#confirmNextLevelBtn:hover,
-#confirmRestartBtn:hover,
-#gameOverPlayAgainBtn:hover,
-#congratsPlayAgainBtn:hover,
-#otherTabUseThisBtn:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  transform: translateY(-2px);
+/* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
+@media (hover: hover) {
+  #confirmHomeBtn:hover,
+  #confirmNextLevelBtn:hover,
+  #confirmRestartBtn:hover,
+  #gameOverPlayAgainBtn:hover,
+  #congratsPlayAgainBtn:hover,
+  #otherTabUseThisBtn:hover {
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+    transform: translateY(-2px);
+  }
 }
 
 /* Second button */
 #cancelHomeBtn,
-#cancelNextLevelBtn,
+#nextLevelHomeBtn,
 #cancelRestartBtn,
 #gameOverHomeBtn,
 #congratsHomeBtn,
@@ -255,20 +258,23 @@
   color: var(--color-primary-dark);
 }
 
-#cancelHomeBtn:hover,
-#cancelNextLevelBtn:hover,
-#cancelRestartBtn:hover,
-#gameOverHomeBtn:hover,
-#congratsHomeBtn:hover,
-#otherTabGoHomeBtn:hover {
-  background: #f0edff;
-  border-color: #8f72dd;
-  color: var(--color-primary-dark);
-  transform: translateY(-2px);
+/* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
+@media (hover: hover) {
+  #cancelHomeBtn:hover,
+  #nextLevelHomeBtn:hover,
+  #cancelRestartBtn:hover,
+  #gameOverHomeBtn:hover,
+  #congratsHomeBtn:hover,
+  #otherTabGoHomeBtn:hover {
+    background: #f0edff;
+    border-color: #8f72dd;
+    color: var(--color-primary-dark);
+    transform: translateY(-2px);
+  }
 }
 
 #cancelHomeBtn:focus-visible,
-#cancelNextLevelBtn:focus-visible,
+#nextLevelHomeBtn:focus-visible,
 #cancelRestartBtn:focus-visible,
 #gameOverHomeBtn:focus-visible,
 #congratsHomeBtn:focus-visible,
@@ -276,26 +282,19 @@
   box-shadow: 0 0 0 3px #d1c4e9;
 }
 
-/* Narrow screens: stack the buttons full width, main button first. */
+/* Phones: keep the two buttons side by side, main button first, sharing the
+   row equally. Less side padding and a smaller min-width let the labels fit.
+   The row only wraps (flex-wrap above) if there is no room for both. */
 @media (max-width: 480px) {
-  .modal-actions {
-    flex-direction: column;
-  }
-
-  .modal-actions button {
-    width: 100%;
-  }
-}
-
-/* Fit both Return Home actions on one row at common phone widths. */
-@media (min-width: 390px) and (max-width: 480px) {
-  #confirmHomeModal .modal-actions {
-    flex-direction: row;
-  }
-
-  #confirmHomeModal .modal-actions button {
-    width: auto;
-    padding-inline: 8px;
+  #confirmHomeModal .modal-actions button,
+  #nextLevelModal .modal-actions button,
+  #restartLevelModal .modal-actions button,
+  #gameOverModal .modal-actions button,
+  #congratsModal .modal-actions button,
+  #otherTabModal .modal-actions button {
+    flex: 1 1 0;
+    min-width: 100px;
+    padding-inline: 12px;
   }
 }
 

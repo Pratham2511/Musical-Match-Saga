@@ -66,3 +66,5 @@ export const otherTabGoHomeBtn = document.getElementById('otherTabGoHomeBtn');
 
 // Save notice
 export const saveFailedNotice = document.getElementById('saveFailedNotice');
+// Storage warning on the home screen
+export const storageNotice = document.getElementById('storageNotice');
