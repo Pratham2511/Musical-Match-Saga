@@ -134,6 +134,7 @@ describe('gameController flow', () => {
     dom.timerDisplay = el(true);
     dom.livesDisplay = el();
     dom.saveFailedNotice = el(true);
+    dom.storageNotice = el(true);
     dom.objectiveCounters = el();
     dom.highScoreDisplay = el(true);
     dom.highestLevelDisplay = el(true);
@@ -549,6 +550,22 @@ describe('gameController flow', () => {
   });
 
   describe('returning to the home screen', () => {
+    test('showMenu displays the storage warning when storage is unavailable', () => {
+      storageMock.canSave.mockReturnValue(false);
+
+      showMenu();
+
+      expect(dom.storageNotice.classList.contains('hidden')).toBe(false);
+    });
+
+    test('showMenu hides the storage warning when storage is available', () => {
+      storageMock.canSave.mockReturnValue(true);
+
+      showMenu();
+
+      expect(dom.storageNotice.classList.contains('hidden')).toBe(true);
+    });
+
     test.each([
       ['next level', 'nextLevelModal'],
       ['game over', 'gameOverModal'],
