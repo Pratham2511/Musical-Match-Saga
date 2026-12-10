@@ -205,7 +205,7 @@
 #congratsPlayAgainBtn,
 #otherTabUseThisBtn,
 #cancelHomeBtn,
-#cancelNextLevelBtn,
+#nextLevelHomeBtn,
 #cancelRestartBtn,
 #gameOverHomeBtn,
 #congratsHomeBtn,
@@ -246,7 +246,7 @@
 
 /* Second button */
 #cancelHomeBtn,
-#cancelNextLevelBtn,
+#nextLevelHomeBtn,
 #cancelRestartBtn,
 #gameOverHomeBtn,
 #congratsHomeBtn,
@@ -256,7 +256,7 @@
 }
 
 #cancelHomeBtn:hover,
-#cancelNextLevelBtn:hover,
+#nextLevelHomeBtn:hover,
 #cancelRestartBtn:hover,
 #gameOverHomeBtn:hover,
 #congratsHomeBtn:hover,
@@ -268,7 +268,7 @@
 }
 
 #cancelHomeBtn:focus-visible,
-#cancelNextLevelBtn:focus-visible,
+#nextLevelHomeBtn:focus-visible,
 #cancelRestartBtn:focus-visible,
 #gameOverHomeBtn:focus-visible,
 #congratsHomeBtn:focus-visible,
