@@ -207,11 +207,13 @@ export function handleSavedGameChangedElsewhere() {
     // The modal is already open (the timer is already paused), so keep
     // timerWasActive as it is and only refresh the wording and choices: the
     // other tab may have deleted the save it made a moment ago.
+    const previousMessage = dom.otherTabMessage?.textContent;
     const message = setOtherTabModalState(Boolean(loadGameProgress()));
     if (document.activeElement === dom.otherTabGoHomeBtn && dom.otherTabGoHomeBtn.classList.contains('hidden')) {
       dom.otherTabUseThisBtn?.focus();
     }
-    announce(message);
+    // Only announce a real change, so repeated saves don't re-read the same text.
+    if (message !== previousMessage) announce(message);
     return;
   }
 
