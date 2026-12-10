@@ -529,3 +529,57 @@ body:has(.container.game-active) .site-footer {
     padding: 4px 10px;
   }
 }
+/* =========================
+   MOBILE LANDSCAPE GAME LAYOUT
+   ========================= */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #game-board-container {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  #score-moves-wrapper {
+    flex: 0 0 clamp(180px, 32vw, 260px);
+    width: auto;
+    height: 100%;
+    overflow-y: auto;
+    justify-content: center;
+  }
+
+  .top-bar-inner {
+    width: 100%;
+    max-width: none;
+  }
+
+  .top-bar-custom {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  #objective-counters {
+    width: 100%;
+    margin: 0 0 8px;
+  }
+
+  .moves-score-timer-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .home-btn {
+    min-height: 44px;
+  }
+
+  #game-board-wrapper {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 8px;
+  }
+
+  #gameBoard {
+    width: min(90vw, 100cqmin, var(--board-max-width));
+    height: min(90vw, 100cqmin, var(--board-max-width));
+  }
+}
