@@ -48,3 +48,17 @@ describe('index.html aria-labels', () => {
     expect(document.getElementById(id).hasAttribute('aria-label')).toBe(false);
   });
 });
+
+describe('home screen menu landmark', () => {
+  beforeAll(() => {
+    const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    document.documentElement.innerHTML = html;
+  });
+
+  test('the home screen menu is not a navigation landmark', () => {
+    const menu = document.querySelector('.menu');
+    expect(menu).not.toBeNull();
+    expect(menu.getAttribute('role')).not.toBe('navigation');
+    expect(menu.hasAttribute('aria-label')).toBe(false);
+  });
+});
