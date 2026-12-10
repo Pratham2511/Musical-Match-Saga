@@ -165,6 +165,32 @@ export function goHome() {
 
 let timerWasActive = false;
 
+const OTHER_TAB_SAVED_MESSAGE =
+  'Your game was saved in another tab. Which game do you want to keep?';
+const OTHER_TAB_ENDED_MESSAGE =
+  'Your game in another tab has ended. Keep playing this one?';
+
+// The same modal element is reused for every change, so reset its wording and
+// the choices that make sense for the current save state each time.
+function setOtherTabModalState(hasSavedGame) {
+  const message = hasSavedGame ? OTHER_TAB_SAVED_MESSAGE : OTHER_TAB_ENDED_MESSAGE;
+
+  if (dom.otherTabMessage) dom.otherTabMessage.textContent = message;
+  if (dom.otherTabUseThisBtn) {
+    dom.otherTabUseThisBtn.textContent = hasSavedGame ? 'Keep this game' : 'Keep playing';
+  }
+
+  if (hasSavedGame) {
+    // The other tab still has a game to go back to.
+    showElement(dom.otherTabGoHomeBtn);
+  } else {
+    // There is nothing saved to go back to.
+    hideElement(dom.otherTabGoHomeBtn);
+  }
+
+  return message;
+}
+
 // Called when another tab changes the saved game (the 'storage' event only
 // fires in the other tabs, never in the tab that saved).
 export function handleSavedGameChangedElsewhere() {
@@ -182,9 +208,15 @@ export function handleSavedGameChangedElsewhere() {
   timerWasActive = gameState.timerActive;
   gameState.timerActive = false;
   stopTimer(gameState);
+
+  // The other tab may have saved, or it may have deleted the save (game over,
+  // last level won, start again, localStorage.clear()). A storage event can't
+  // tell these apart (key is null after clear()), so read the save itself.
+  const message = setOtherTabModalState(Boolean(loadGameProgress()));
+
   showElement(dom.otherTabModal);
   dom.otherTabUseThisBtn?.focus();
-  announce('Your game was saved in another tab. Which game do you want to keep?');
+  announce(message);
 }
 
 export function useThisTab() {

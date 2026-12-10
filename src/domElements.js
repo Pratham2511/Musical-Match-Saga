@@ -61,6 +61,7 @@ export const confirmHomeModal = document.getElementById('confirmHomeModal');
 
 // Changed-in-another-tab modal
 export const otherTabModal = document.getElementById('otherTabModal');
+export const otherTabMessage = document.getElementById('otherTabMessage');
 export const otherTabUseThisBtn = document.getElementById('otherTabUseThisBtn');
 export const otherTabGoHomeBtn = document.getElementById('otherTabGoHomeBtn');
 
