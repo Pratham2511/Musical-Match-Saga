@@ -77,9 +77,19 @@ body:has(.container.game-active) .site-footer {
 }
 
 
-/* Hide home elements when game is active */
-.container.game-active .home-top,
+/* Hide home elements when game is active. .home-top itself stays in the
+   layout so the .sr-only h1 keeps a place in the accessibility tree (a
+   display:none ancestor hides it from screen readers too, see #414); hide
+   its remaining content instead. */
 .container.game-active .home-bottom {
+  display: none;
+}
+
+.container.game-active .home-top {
+  padding: 0;
+}
+
+.container.game-active .home-description {
   display: none;
 }
 

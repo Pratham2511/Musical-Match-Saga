@@ -72,6 +72,8 @@ export function handleLevelWin() {
         resetBestScoreAtStart();
         if (!saveHighestLevel(LEVELS.length).saved) reportSaveFailureOnce();
         clearProgressOrReport();
+        // The game is over, so there is no save for useThisTab() to re-apply.
+        gameState.levelEndSave = null;
 
         const congratsModal = document.getElementById('congratsModal');
         const congratsFinalScore = document.getElementById('congratsFinalScore');
@@ -90,6 +92,9 @@ export function handleLevelWin() {
     // Keep the live state on the completed level until Next Level is pressed.
     if (!saveHighestLevel(gameState.level).saved) reportSaveFailureOnce();
     if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
+    // Remember what the result dialog saved, so useThisTab() can re-apply it;
+    // autoSaveProgress() does nothing once levelComplete is true.
+    gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore };
 
     // Show next level modal and ensure Next Level button is visible
     const nextLevelModal = document.getElementById('nextLevelModal');
@@ -137,6 +142,8 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         const isNewBest = finalScore > bestScoreAtStart;
         resetBestScoreAtStart();
         clearProgressOrReport();
+        // The game is over, so there is no save for useThisTab() to re-apply.
+        gameState.levelEndSave = null;
 
         const gameOverModal = document.getElementById('gameOverModal');
         const gameOverFinalScore = document.getElementById('gameOverFinalScore');
@@ -166,6 +173,9 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     if (scoreEl) updateScoreDisplay(scoreEl, gameState.score);
     if (totalEl) updateTotalScoreDisplay(totalEl, gameState.totalScore);
     if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
+    // Remember what the result dialog saved, so useThisTab() can re-apply it;
+    // autoSaveProgress() does nothing once levelComplete is true.
+    gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore };
 
     // Toggle UI elements for restart
     if (restartContainer) {

@@ -11,6 +11,7 @@ describe('levelOutcomes', () => {
   beforeEach(() => {
     // Reset gameState before each test
     gameState.levelComplete = false;
+    gameState.levelEndSave = null;
     gameState.timerActive = false;
     gameState.timerInterval = null;
     gameState.lives = 3; // Assuming INITIAL_LIVES is 3
@@ -81,6 +82,7 @@ describe('levelOutcomes', () => {
     expect(gameState.levelComplete).toBe(true);
     expect(gameState.score).toBe(100 + bonus);
     expect(gameState.totalScore).toBe(300 + bonus);
+    expect(gameState.levelEndSave).toEqual({ level: level + 1, lives: 2, totalScore: 300 + bonus });
   });
 
   test.each([1, LEVELS.length - 1].flatMap(level =>
@@ -109,6 +111,7 @@ describe('levelOutcomes', () => {
     expect(gameState.totalScore).toBe(200);
     expect(gameState.score).toBe(0);
     expect(gameState.levelComplete).toBe(true);
+    expect(gameState.levelEndSave).toEqual({ level, lives: 2, totalScore: 200 });
     expect(gameState.timerActive).toBe(false);
     expect(getHighScore()).toBe(900);
     expect(getHighestLevel()).toBe(LEVELS.length);
@@ -140,6 +143,7 @@ describe('levelOutcomes', () => {
     expect(getHighScore()).toBe(300);
     expect(gameState.totalScore).toBe(300);
     expect(loadGameProgress()).toBeNull();
+    expect(gameState.levelEndSave).toBeNull();
   });
 
   test('handleLevelWin adds a bonus once for moves and time left', () => {
@@ -218,6 +222,7 @@ describe('levelOutcomes', () => {
     expect(getHighScore()).toBe(400);
     expect(getHighestLevel()).toBe(LEVELS.length);
     expect(loadGameProgress()).toBeNull();
+    expect(gameState.levelEndSave).toBeNull();
   });
 
   test('handleLevelLose updates gameState and UI elements correctly', () => {

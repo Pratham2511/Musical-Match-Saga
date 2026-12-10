@@ -35,6 +35,13 @@ function loadRealPage() {
   document.body.innerHTML = body;
 }
 
+function loadStylesheet(relPath) {
+  const css = fs.readFileSync(path.resolve(__dirname, '..', relPath), 'utf8');
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.appendChild(style);
+}
+
 describe('accessibility checks with axe', () => {
   beforeAll(async () => {
     loadRealPage();
@@ -54,6 +61,28 @@ describe('accessibility checks with axe', () => {
     document.getElementById('playBtn').click();
     expect(document.getElementById('game-board-container').classList.contains('hidden')).toBe(false);
     expect(await axe(document.body, AXE_OPTIONS)).toHaveNoViolations();
+  });
+
+  test('the game screen keeps the h1 outside any hidden parent (#414)', () => {
+    loadStylesheet('styles/game.css');
+    document.getElementById('playBtn').click();
+
+    const headings = document.querySelectorAll('h1');
+    expect(headings).toHaveLength(1);
+    const h1 = headings[0];
+    expect(h1.classList.contains('sr-only')).toBe(true);
+
+    // A display:none ancestor would hide the h1 from screen readers too,
+    // so every ancestor up to <body> must stay rendered during play.
+    let parent = h1.parentElement;
+    while (parent && parent !== document.body) {
+      expect(getComputedStyle(parent).display).not.toBe('none');
+      parent = parent.parentElement;
+    }
+
+    // The rest of the home screen content is hidden instead.
+    expect(getComputedStyle(document.querySelector('.home-description')).display).toBe('none');
+    expect(getComputedStyle(document.querySelector('.home-bottom')).display).toBe('none');
   });
 
   test.each(MODAL_IDS)('the %s modal has no violations', async (modalId) => {

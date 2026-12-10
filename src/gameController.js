@@ -203,7 +203,17 @@ export function handleSavedGameChangedElsewhere() {
     return;
   }
 
-  if (dom.otherTabModal && !dom.otherTabModal.classList.contains('hidden')) return;
+  if (dom.otherTabModal && !dom.otherTabModal.classList.contains('hidden')) {
+    // The modal is already open (the timer is already paused), so keep
+    // timerWasActive as it is and only refresh the wording and choices: the
+    // other tab may have deleted the save it made a moment ago.
+    const message = setOtherTabModalState(Boolean(loadGameProgress()));
+    if (document.activeElement === dom.otherTabGoHomeBtn && dom.otherTabGoHomeBtn.classList.contains('hidden')) {
+      dom.otherTabUseThisBtn?.focus();
+    }
+    announce(message);
+    return;
+  }
 
   timerWasActive = gameState.timerActive;
   gameState.timerActive = false;
@@ -221,7 +231,23 @@ export function handleSavedGameChangedElsewhere() {
 
 export function useThisTab() {
   hideElement(dom.otherTabModal);
-  autoSaveProgress();
+  if (gameState.levelComplete) {
+    // autoSaveProgress() does nothing once the level is over, so re-save what
+    // the result dialog saved. A null save means the game ended (Game Over or
+    // the final level), so there is nothing to save.
+    const levelEndSave = gameState.levelEndSave;
+    if (levelEndSave) {
+      if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode)) {
+        reportSaveFailureOnce();
+      }
+    } else {
+      // The other tab may have saved after this game ended; drop that save so
+      // Continue cannot reopen it, and say so if it can't be removed.
+      clearProgressOrReport();
+    }
+  } else {
+    autoSaveProgress();
+  }
   if (timerWasActive) {
     gameState.timerActive = true;
     if (gameState.timerMode !== 'off') startTimer(
