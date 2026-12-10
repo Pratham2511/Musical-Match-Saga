@@ -123,7 +123,16 @@
   margin: 15px 0;
   font-size: 1.3em;
   font-weight: 600;
-  color: #6c5ce7;
+  color: var(--color-primary-dark);
+}
+
+/* The per-dialog `#…Modal p` rules below are more specific than
+   `.result-score`, so pin the score line's 15px spacing with a scoped
+   selector that beats them (#407). */
+#nextLevelModal p.result-score,
+#gameOverModal p.result-score,
+#congratsModal p.result-score {
+  margin: 15px 0;
 }
 
 #confirmRestartGameDialog {
