@@ -4,6 +4,7 @@
 // imported by gameController, so defining it in gameController would add a
 // circular import (see #118).
 import { showElement, hideElement, announce } from './utils.js';
+import { loadGameProgress, clearGameProgress } from './storage.js';
 import * as dom from './domElements.js';
 
 let saveFailureShown = false;
@@ -26,6 +27,16 @@ export function reportSaveFailureOnce() {
   if (saveFailureShown) return;
   saveFailureShown = true;
   showNotice("Couldn't save your progress. Your browser may be blocking storage.");
+}
+
+// clearGameProgress returns false both when there was nothing to clear and
+// when the write failed; only the second is a failed save. Returns false only
+// when a save was there and could not be cleared.
+export function clearProgressOrReport() {
+  if (loadGameProgress() === null) return true;
+  if (clearGameProgress()) return true;
+  reportSaveFailureOnce();
+  return false;
 }
 
 // Lets tests show the notice again after a previous test already showed it.
