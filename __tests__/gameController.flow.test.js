@@ -93,7 +93,6 @@ import { LEVELS as mockLevels } from '../src/levels.js';
 import { gameState } from '../src/gameState.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
-import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 import * as dom from '../src/domElements.js';
 import {
   resetGame,
