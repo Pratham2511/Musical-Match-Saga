@@ -1,9 +1,9 @@
 // levelOutcomes.js - Handles win/lose outcomes for levels
 import { gameState } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { getHighScore, saveHighScore, saveHighestLevel, clearGameProgress, saveLevelStart, loadGameProgress } from './storage.js';
+import { getHighScore, saveHighScore, saveHighestLevel, saveLevelStart } from './storage.js';
 import { announce, formatScore } from './utils.js';
-import { reportSaveFailureOnce } from './saveFailureNotice.js';
+import { reportSaveFailureOnce, clearProgressOrReport } from './saveFailureNotice.js';
 import { stopTimer } from './timer.js';
 import { MOVE_BONUS, TIME_BONUS } from './constants.js';
 import { updateLivesDisplay, updateScoreDisplay, updateTotalScoreDisplay } from './ui.js';
@@ -29,13 +29,6 @@ function rememberBestScore() {
 function toggleNewBest(id, isNewBest) {
     const line = document.getElementById(id);
     if (line) line.classList.toggle('hidden', !isNewBest);
-}
-
-// clearGameProgress returns false both when there was nothing to clear and
-// when the write failed; only the second is a failed save.
-function clearProgressOrReport() {
-    if (loadGameProgress() === null) return;
-    if (!clearGameProgress()) reportSaveFailureOnce();
 }
 
 // Adds points for moves and seconds left to the score and total score, and updates the display.
