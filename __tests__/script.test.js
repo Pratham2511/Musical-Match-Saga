@@ -8,6 +8,8 @@
 import fs from 'fs';
 import path from 'path';
 import { canSave } from '../src/storage.js';
+import { gameState } from '../src/gameState.js';
+import * as timer from '../src/timer.js';
 
 jest.mock('../src/storage.js', () => ({
   ...jest.requireActual('../src/storage.js'),
@@ -49,6 +51,14 @@ function storageEvent(key) {
   const event = new Event('storage');
   event.key = key;
   return event;
+}
+
+function setDocumentHidden(hidden) {
+  Object.defineProperty(document, 'hidden', {
+    configurable: true,
+    get: () => hidden,
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
 }
 
 describe('script.js entry point', () => {
@@ -271,5 +281,124 @@ describe('script.js entry point', () => {
 
     window.dispatchEvent(storageEvent(null));
     expect(gc.handleSavedGameChangedElsewhere).toHaveBeenCalledTimes(2);
+  });
+
+  describe('pausing the timer when the tab is hidden', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      // Ensure the tab is visible and clear pausedByVisibility before stopping the timer.
+      setDocumentHidden(false);
+      delete document.hidden;
+      jest.useRealTimers();
+      timer.stopTimer(gameState);
+      gameState.timer = 0;
+      gameState.timerActive = false;
+      gameState.timerPaused = false;
+      gameState.levelComplete = false;
+      byId('game-board-container').classList.add('hidden');
+      byId('confirmHomeModal').classList.add('hidden');
+    });
+
+    test('during a level, hiding the tab stops the countdown, and showing it again resumes from the same number of seconds', () => {
+      byId('game-board-container').classList.remove('hidden');
+      gameState.levelComplete = false;
+      gameState.timerActive = true;
+      gameState.timer = 15;
+      timer.startTimer(gameState, byId('timerDisplay'), jest.fn());
+
+      jest.advanceTimersByTime(2000);
+      expect(gameState.timer).toBe(13);
+
+      setDocumentHidden(true);
+      jest.advanceTimersByTime(10000);
+      expect(gameState.timer).toBe(13);
+      expect(byId('timerDisplay').textContent).toBe('Time: 13s');
+
+      setDocumentHidden(false);
+      expect(gameState.timer).toBe(13);
+
+      jest.advanceTimersByTime(1000);
+      expect(gameState.timer).toBe(12);
+      expect(byId('timerDisplay').textContent).toBe('Time: 12s');
+    });
+
+    test('on the home screen, hiding and showing the tab does nothing', () => {
+      const pauseSpy = jest.spyOn(timer, 'pauseTimer');
+      const resumeSpy = jest.spyOn(timer, 'resumeTimer');
+      try {
+        byId('game-board-container').classList.add('hidden');
+        gameState.levelComplete = false;
+        gameState.timerActive = false;
+        gameState.timerPaused = false;
+        gameState.timer = 15;
+
+        setDocumentHidden(true);
+        jest.advanceTimersByTime(5000);
+        expect(pauseSpy).not.toHaveBeenCalled();
+        expect(gameState.timerPaused).toBe(false);
+        expect(gameState.timerActive).toBe(false);
+        expect(gameState.timer).toBe(15);
+
+        setDocumentHidden(false);
+        jest.advanceTimersByTime(5000);
+        expect(resumeSpy).not.toHaveBeenCalled();
+        expect(gameState.timerPaused).toBe(false);
+        expect(gameState.timerActive).toBe(false);
+        expect(gameState.timer).toBe(15);
+      } finally {
+        pauseSpy.mockRestore();
+        resumeSpy.mockRestore();
+      }
+    });
+
+    test('after the level has ended, showing the tab does not restart the timer', () => {
+      byId('game-board-container').classList.remove('hidden');
+      gameState.levelComplete = false;
+      gameState.timerActive = true;
+      gameState.timer = 15;
+      timer.startTimer(gameState, byId('timerDisplay'), jest.fn());
+
+      setDocumentHidden(true);
+      expect(gameState.timerPaused).toBe(true);
+
+      gameState.levelComplete = true;
+      setDocumentHidden(false);
+      expect(gameState.timerPaused).toBe(true);
+
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(15);
+    });
+
+    test('with a dialog open, hiding and showing the tab does not start the timer', () => {
+      byId('game-board-container').classList.remove('hidden');
+      gameState.levelComplete = false;
+      gameState.timerActive = true;
+      gameState.timer = 15;
+      timer.startTimer(gameState, byId('timerDisplay'), jest.fn());
+
+      // Opening the Home confirmation dialog pauses the timer via pauseTimerForModal.
+      byId('homeBtn').click();
+      expect(isHidden('confirmHomeModal')).toBe(false);
+      expect(gameState.timerActive).toBe(false);
+
+      setDocumentHidden(true);
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(15);
+      expect(gameState.timerActive).toBe(false);
+      expect(gameState.timerPaused).toBe(false);
+
+      setDocumentHidden(false);
+      jest.advanceTimersByTime(5000);
+      expect(gameState.timer).toBe(15);
+      expect(gameState.timerActive).toBe(false);
+
+      // Closing the dialog resumes the timer.
+      byId('cancelHomeBtn').click();
+      jest.advanceTimersByTime(1000);
+      expect(gameState.timer).toBe(14);
+    });
   });
 });
