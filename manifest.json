@@ -3,7 +3,7 @@
   "short_name": "MatchSaga",
   "description": "A musical match-3 puzzle game blending rhythm and strategy.",
   "lang": "en-GB",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

@@ -1,7 +1,7 @@
 
 // Board and match logic
 import { swapCellContents } from './game.js';
-import { SYMBOL_TO_CLASS } from './constants.js';
+import { SYMBOL_TO_CLASS, SYMBOL_TO_NAME } from './constants.js';
 
 /**
  * Applies the symbol-specific background class to a cell, clearing any prior one.
@@ -9,8 +9,28 @@ import { SYMBOL_TO_CLASS } from './constants.js';
  */
 export function updateCellClass(cell) {
   Object.values(SYMBOL_TO_CLASS).forEach(cls => cell.classList.remove(cls));
-  const symbolClass = SYMBOL_TO_CLASS[cell.textContent];
+
+  const symbol = cell.textContent.trim();
+  const symbolClass = SYMBOL_TO_CLASS[symbol];
   if (symbolClass) cell.classList.add(symbolClass);
+
+  const parent = cell.parentElement;
+  if (parent) {
+    const cells = Array.from(parent.children);
+    const index = cells.indexOf(cell);
+    const boardSize = Math.ceil(Math.sqrt(cells.length));
+
+    if (index !== -1 && boardSize > 0) {
+      const row = cell.dataset.row !== undefined
+        ? Number(cell.dataset.row) + 1
+        : Math.floor(index / boardSize) + 1;
+      const col = cell.dataset.col !== undefined
+        ? Number(cell.dataset.col) + 1
+        : (index % boardSize) + 1;
+      const name = symbol ? (SYMBOL_TO_NAME[symbol] || 'Unknown instrument') : 'Empty';
+      cell.setAttribute('aria-label', `Game tile: ${name}, row ${row}, column ${col}`);
+    }
+  }
 }
 
 /**
@@ -115,12 +135,13 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol,
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.textContent = symbol;
-        updateCellClass(cell);
         cell.draggable = true;
         cell.tabIndex = 0;
         cell.setAttribute('role', 'button');
-        cell.setAttribute('aria-label', `Game tile: ${symbol}, row ${row + 1}, column ${col + 1}`);
+        cell.dataset.row = row;
+        cell.dataset.col = col;
         gameBoard.appendChild(cell);
+        updateCellClass(cell);
       }
     }
     // Check for at least one possible move
@@ -232,5 +253,14 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
       updateCellClass(grid[row][col]);
     }
   }
+
+  // Refresh every tile label after all symbols have settled.
+  allCells.forEach((cell, index) => {
+    if (cell.dataset.row === undefined) {
+      cell.dataset.row = Math.floor(index / BOARD_SIZE);
+      cell.dataset.col = index % BOARD_SIZE;
+    }
+    updateCellClass(cell);
+  });
 }
 

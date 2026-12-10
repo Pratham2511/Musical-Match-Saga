@@ -44,6 +44,7 @@ jest.mock('../src/levelOutcomes.js', () => ({
 
 import * as boardMock from '../src/board.js';
 import * as levelsMock from '../src/levels.js';
+import { wireUpCellEvents } from '../src/events.js';
 import * as levelOutcomesMock from '../src/levelOutcomes.js';
 import { autoSaveProgress } from '../src/gameController.js';
 import { trySwap, setBoardControllerDeps } from '../src/boardController.js';
@@ -166,6 +167,63 @@ describe('trySwap', () => {
     expect(autoSaveProgress).toHaveBeenCalled();
     expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
     expect(gameState.isResolving).toBe(false);
+  });
+
+  describe('keyboard focus after a move', () => {
+    beforeEach(() => {
+      wireUpCellEvents.mockImplementation(jest.requireActual('../src/events.js').wireUpCellEvents);
+      sourceCell.tabIndex = 0;
+      targetCell.tabIndex = 0;
+      document.body.append(gameBoard);
+    });
+
+    afterEach(() => {
+      gameBoard.remove();
+      wireUpCellEvents.mockReset();
+    });
+
+    test('keeps focus on the same tile position after a match replaces the cells', async () => {
+      targetCell.focus();
+      const group = [sourceCell, targetCell, makeCell('🎻')];
+      boardMock.findMatches
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([]);
+
+      await trySwap(sourceCell, targetCell);
+
+      const replacement = gameBoard.querySelectorAll('.cell')[1];
+      expect(replacement).not.toBe(targetCell);
+      expect(document.activeElement).toBe(replacement);
+    });
+
+    test('leaves focus on the original tile when the swap is reverted', async () => {
+      targetCell.focus();
+      boardMock.findMatches.mockReturnValueOnce([]);
+
+      await trySwap(sourceCell, targetCell);
+
+      expect(document.activeElement).toBe(targetCell);
+      expect(wireUpCellEvents).not.toHaveBeenCalled();
+    });
+
+    test('does not move focus back to the board if it is already elsewhere', async () => {
+      const button = document.createElement('button');
+      document.body.append(button);
+      button.focus();
+      const group = [sourceCell, targetCell, makeCell('🎻')];
+      boardMock.findMatches
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([]);
+
+      try {
+        await trySwap(sourceCell, targetCell);
+        expect(document.activeElement).toBe(button);
+      } finally {
+        button.remove();
+      }
+    });
   });
 
   test('does nothing when already resolving, level complete, or the timer is inactive', async () => {

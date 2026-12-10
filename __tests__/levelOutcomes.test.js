@@ -1,7 +1,7 @@
 // levelOutcomes.test.js - Unit tests for levelOutcomes.js
 // Add your tests here
 import { gameState, resetGameState } from '../src/gameState.js';
-import { handleLevelWin, handleLevelLose } from '../src/levelOutcomes.js';
+import { handleLevelWin, handleLevelLose, resetBestScoreAtStart } from '../src/levelOutcomes.js';
 import { LEVELS } from '../src/levels.js';
 import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveHighScore, saveHighestLevel, isValidSaveExceptBoard } from '../src/storage.js';
 import { BOARD_SIZE, SYMBOLS, TIMER_MODES, MOVE_BONUS, TIME_BONUS } from '../src/constants.js';
@@ -19,6 +19,7 @@ describe('levelOutcomes', () => {
     gameState.movesLeft = 0;
     gameState.timer = 0;
     gameState.timerMode = 'normal';
+    resetBestScoreAtStart();
     document.body.innerHTML = '';
     localStorage.clear();
   });
@@ -141,7 +142,7 @@ describe('levelOutcomes', () => {
   });
 
   test('handleLevelWin adds a bonus once for moves and time left', () => {
-    document.body.innerHTML = '<div id="nextLevelModal" class="hidden"></div><p id="levelBonus"></p>';
+    document.body.innerHTML = '<div id="nextLevelModal" class="hidden"></div><p id="levelScore" class="hidden"></p>';
     gameState.movesLeft = 4;
     gameState.timer = 23;
     gameState.score = 100;
@@ -152,12 +153,15 @@ describe('levelOutcomes', () => {
     // 4 x 20 + 23 x 2 = 126
     expect(gameState.score).toBe(226);
     expect(gameState.totalScore).toBe(426);
-    expect(document.getElementById('levelBonus').textContent).toContain('Moves left: 4 × 20 = +80');
-    expect(document.getElementById('levelBonus').textContent).toContain('Time left: 23s × 2 = +46');
+    const levelScore = document.getElementById('levelScore');
+    expect(levelScore.textContent).toBe('Score: 226');
+    expect(levelScore.classList.contains('hidden')).toBe(false);
+    expect(document.body.textContent).not.toContain('Moves left');
+    expect(document.body.textContent).not.toContain('Time left');
   });
 
   test('handleLevelWin gives no time bonus when the timer is off', () => {
-    document.body.innerHTML = '<div id="nextLevelModal" class="hidden"></div><p id="levelBonus"></p>';
+    document.body.innerHTML = '<div id="nextLevelModal" class="hidden"></div><p id="levelScore" class="hidden"></p>';
     gameState.timerMode = 'off';
     gameState.movesLeft = 4;
     gameState.timer = 23; // should be ignored
@@ -169,8 +173,11 @@ describe('levelOutcomes', () => {
 
     expect(gameState.score).toBe(180);
     expect(gameState.totalScore).toBe(380);
-    expect(document.getElementById('levelBonus').textContent).toContain('Moves left: 4 × 20 = +80');
-    expect(document.getElementById('levelBonus').textContent).not.toContain('Time left');
+    const levelScore = document.getElementById('levelScore');
+    expect(levelScore.textContent).toBe('Score: 180');
+    expect(levelScore.classList.contains('hidden')).toBe(false);
+    expect(document.body.textContent).not.toContain('Moves left');
+    expect(document.body.textContent).not.toContain('Time left');
   });
 
   test('handleLevelWin shows congratulations modal on the final level', () => {
@@ -422,7 +429,11 @@ describe('levelOutcomes', () => {
     const setUpResultModals = () => {
       document.body.innerHTML = `
         <div id="sr-announcer"></div>
+        <div id="nextLevelModal" class="modal hidden">
+          <h2 id="nextLevelTitle">Level Complete!</h2>
+        </div>
         <div id="gameOverModal" class="modal hidden">
+          <p id="gameOverLevel"></p>
           <p id="gameOverFinalScore"></p>
           <p id="gameOverNewBest" class="new-best hidden">New best score!</p>
         </div>
@@ -447,24 +458,26 @@ describe('levelOutcomes', () => {
     });
 
     test('game over shows and announces a new best score', () => {
+      gameState.level = 1;
       gameState.lives = 1;
       gameState.totalScore = 1240;
 
       handleLevelLose(null, null, null);
 
       expect(isHidden('gameOverNewBest')).toBe(false);
-      expect(announced()).toBe(`Game over. New best score: 1,240!`);
+      expect(announced()).toBe(`Game over on level 1. New best score: 1,240!`);
     });
 
     test('game over hides the new best line when the score does not beat the best', () => {
       localStorage.setItem('musicalMatchSaga', JSON.stringify({ highScore: 2000 }));
+      gameState.level = 1;
       gameState.lives = 1;
       gameState.totalScore = 1240;
 
       handleLevelLose(null, null, null);
 
       expect(isHidden('gameOverNewBest')).toBe(true);
-      expect(announced()).toBe(`Game over. You've run out of lives. Total score: 1,240.`);
+      expect(announced()).toBe(`Game over on level 1. You've run out of lives. Total score: 1,240.`);
     });
 
     test('game over hides the line again when an earlier result had shown it', () => {
@@ -490,6 +503,16 @@ describe('levelOutcomes', () => {
       expect(isHidden('gameOverNewBest')).toBe(true);
     });
 
+    test('game over shows the level reached and announces it', () => {
+      gameState.lives = 1;
+      gameState.level = 5;
+
+      handleLevelLose(null, null, null);
+
+      expect(document.getElementById('gameOverLevel').textContent).toBe(`You reached level 5 of ${LEVELS.length}`);
+      expect(announced()).toContain('Game over on level 5.');
+    });
+
     test('finishing the last level shows and announces a new best score', () => {
       gameState.level = LEVELS.length;
       gameState.totalScore = 5400;
@@ -511,8 +534,7 @@ describe('levelOutcomes', () => {
       expect(announced()).toBe(`Congratulations! You completed all levels with a total score of 5,400.`);
     });
 
-    test('a level that is not the last never shows the new best line', () => {
-      document.body.insertAdjacentHTML('beforeend', '<div id="nextLevelModal" class="modal hidden"></div>');
+    test('a level that is not the last never shows the final-result new best lines', () => {
       gameState.level = 1;
       gameState.totalScore = 800;
 
@@ -520,6 +542,81 @@ describe('levelOutcomes', () => {
 
       expect(isHidden('congratsNewBest')).toBe(true);
       expect(isHidden('gameOverNewBest')).toBe(true);
+    });
+
+    test('winning a level saves the best score but does not announce it', () => {
+      gameState.level = 1;
+      gameState.totalScore = 800;
+
+      handleLevelWin();
+
+      expect(document.getElementById('nextLevelTitle').textContent).toBe('Level 1 complete!');
+      expect(getHighScore()).toBe(800);
+      expect(announced()).toBe('Level 1 complete! Score: 0. Ready for the next challenge.');
+      expect(document.getElementById('nextLevelModal').textContent).not.toContain('New best');
+    });
+
+    test('winning a level with a lower score keeps the saved best', () => {
+      localStorage.setItem('musicalMatchSaga', JSON.stringify({ highScore: 2000 }));
+      gameState.level = 1;
+      gameState.totalScore = 800;
+
+      handleLevelWin();
+
+      expect(getHighScore()).toBe(2000);
+      expect(announced()).toBe('Level 1 complete! Score: 0. Ready for the next challenge.');
+    });
+
+    test('game over still says new best when an earlier level already saved the record', () => {
+      gameState.level = 1;
+      gameState.totalScore = 800;
+      handleLevelWin();
+      expect(getHighScore()).toBe(800);
+
+      gameState.levelComplete = false;
+      gameState.level = 2;
+      gameState.lives = 1;
+      gameState.score = 0;
+      gameState.totalScore = 800;
+      handleLevelLose(null, null, null);
+
+      expect(isHidden('gameOverNewBest')).toBe(false);
+      expect(announced()).toBe('Game over on level 2. New best score: 800!');
+    });
+
+    test('finishing the last level still says new best when earlier levels already saved the record', () => {
+      gameState.level = 1;
+      gameState.totalScore = 800;
+      handleLevelWin();
+
+      gameState.levelComplete = false;
+      gameState.level = LEVELS.length;
+      gameState.totalScore = 5400;
+      handleLevelWin();
+
+      expect(isHidden('congratsNewBest')).toBe(false);
+      expect(getHighScore()).toBe(5400);
+    });
+
+    test('a new game compares with the best from when that game started', () => {
+      gameState.level = 1;
+      gameState.totalScore = 800;
+      handleLevelWin();
+      gameState.levelComplete = false;
+      gameState.level = 2;
+      gameState.lives = 1;
+      gameState.score = 0;
+      gameState.totalScore = 800;
+      handleLevelLose(null, null, null);
+
+      // A new game: level 1 again, with a lower score than the saved best.
+      gameState.levelComplete = false;
+      gameState.level = 1;
+      gameState.lives = 3;
+      gameState.totalScore = 500;
+      handleLevelWin();
+
+      expect(getHighScore()).toBe(800);
     });
   });
 });

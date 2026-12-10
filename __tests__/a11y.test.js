@@ -4,21 +4,6 @@
 // and runs axe over the home screen, the game screen and every modal, so a
 // new accessibility error fails the test suite.
 //
-// KNOWN STATE, tests skipped for now: every check below currently fails on
-// unmodified main because index.html already has three accessibility
-// violations (measured: 9 of 9 checks fail with exactly these three):
-//   1. aria-dialog-name: #congratsModal is labelled by id "congrats", but
-//      its heading does not carry that id.
-//   2. aria-prohibited-attr: #objective-counters uses aria-label without a
-//      role that allows naming.
-//   3. aria-required-children: #gameBoard has role "grid" but its tiles are
-//      plain buttons, not gridcells in rows.
-// The maintainer asked on #129 for those index.html fixes to be handled in
-// a separate issue and PR, so this tests-only change skips the checks
-// instead of weakening them: no rule is disabled and no assertion changes.
-// Once the separate fix is merged, remove the three .skip markers; the
-// checks then pass (measured 9 of 9 against the fixed page).
-
 import fs from 'fs';
 import path from 'path';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -61,17 +46,17 @@ describe('accessibility checks with axe', () => {
     stopTimer(gameState);
   });
 
-  test.skip('the home screen has no violations', async () => {
+  test('the home screen has no violations', async () => {
     expect(await axe(document.body, AXE_OPTIONS)).toHaveNoViolations();
   });
 
-  test.skip('the game screen after pressing Play has no violations', async () => {
+  test('the game screen after pressing Play has no violations', async () => {
     document.getElementById('playBtn').click();
     expect(document.getElementById('game-board-container').classList.contains('hidden')).toBe(false);
     expect(await axe(document.body, AXE_OPTIONS)).toHaveNoViolations();
   });
 
-  test.skip.each(MODAL_IDS)('the %s modal has no violations', async (modalId) => {
+  test.each(MODAL_IDS)('the %s modal has no violations', async (modalId) => {
     const modal = document.getElementById(modalId);
     modal.classList.remove('hidden');
     try {

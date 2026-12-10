@@ -122,13 +122,22 @@ describe('updateScoreAndObjectives', () => {
     });
 
     test('decrements objective counters by the matched amount, floored at zero', () => {
+        const objectiveCounters = document.createElement('div');
+        objectiveCounters.id = 'objective-counters';
+        objectiveCounters.innerHTML = '<span data-value="5">🎻: 5</span>';
+        document.body.appendChild(objectiveCounters);
+
         gameState.violinLeft = 5;
         const config = { objectives: [{ label: 'violin', count: 5 }] };
         updateScoreAndObjectives(0, { violin: 2 }, config);
         expect(gameState.violinLeft).toBe(3);
+        expect(objectiveCounters.children[0].classList.contains('objective-counter-pulse')).toBe(true);
 
         updateScoreAndObjectives(0, { violin: 10 }, config);
         expect(gameState.violinLeft).toBe(0);
+        expect(objectiveCounters.children[0].classList.contains('objective-counter-complete-pop')).toBe(true);
+
+        objectiveCounters.remove();
     });
 });
 

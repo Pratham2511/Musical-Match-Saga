@@ -75,9 +75,44 @@ describe('storage.js', () => {
     expect(getHighestLevel()).toBe(2);
   });
 
-  test('caps a stored highest level at the last playable level', () => {
+  test('reads decimal stored values as 0', () => {
+    localStorage.setItem('musicalMatchSaga', JSON.stringify({ highestLevel: 2.5, highScore: 12.345 }));
+    expect(getHighScore()).toBe(0);
+    expect(getHighestLevel()).toBe(0);
+  });
+
+  test('replaces decimal stored values with the next real score and level', () => {
+    localStorage.setItem('musicalMatchSaga', JSON.stringify({ highestLevel: 2.5, highScore: 12.345 }));
+    expect(saveHighScore(12)).toBe(true);
+    expect(saveHighestLevel(2)).toBe(true);
+    const storedData = JSON.parse(localStorage.getItem('musicalMatchSaga'));
+    expect(storedData.highScore).toBe(12);
+    expect(storedData.highestLevel).toBe(2);
+  });
+
+  test('saveHighScore and saveHighestLevel ignore decimal input', () => {
+    expect(saveHighScore(12.5)).toBe(false);
+    expect(saveHighestLevel(2.5)).toBe(false);
+    expect(getHighScore()).toBe(0);
+    expect(getHighestLevel()).toBe(0);
+  });
+
+  test('reads a stored highest level above the last playable level as 0', () => {
     localStorage.setItem('musicalMatchSaga', JSON.stringify({ highestLevel: LEVELS.length + 3 }));
+    expect(getHighestLevel()).toBe(0);
+  });
+
+  test('a stored highest level above the last playable level is replaced when the final level is saved', () => {
+    localStorage.setItem('musicalMatchSaga', JSON.stringify({ highestLevel: LEVELS.length + 3 }));
+    expect(saveHighestLevel(LEVELS.length)).toBe(true);
     expect(getHighestLevel()).toBe(LEVELS.length);
+    const storedData = JSON.parse(localStorage.getItem('musicalMatchSaga'));
+    expect(storedData.highestLevel).toBe(LEVELS.length);
+  });
+
+  test('saveHighestLevel ignores a level above the last playable level', () => {
+    expect(saveHighestLevel(LEVELS.length + 1)).toBe(false);
+    expect(getHighestLevel()).toBe(0);
   });
 
   test('getHighScore handles invalid JSON gracefully', () => {

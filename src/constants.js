@@ -22,3 +22,13 @@ export const SYMBOL_TO_CLASS = {
   '🎷': 'cell-saxophone',
   '🎵': 'cell-musicalnote'
 };
+
+
+export const SYMBOL_TO_NAME = {
+  '🎻': 'Violin',
+  '🎹': 'Piano',
+  '🎺': 'Trumpet',
+  '🥁': 'Drum',
+  '🎷': 'Saxophone',
+  '🎵': 'Musical Note'
+};

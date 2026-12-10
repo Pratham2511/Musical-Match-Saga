@@ -22,6 +22,20 @@ describe('index.html aria-labels', () => {
   });
 
   test.each([
+    ['restartLevelModal', 'Restart Level?'],
+    ['nextLevelModal', 'Level Complete!']
+  ])('#%s is a modal dialog named by its heading', (id, title) => {
+    const modal = document.getElementById(id);
+    expect(modal.getAttribute('role')).toBe('dialog');
+    expect(modal.getAttribute('aria-modal')).toBe('true');
+
+    const heading = modal.querySelector('h2');
+    expect(heading.textContent).toBe(title);
+    expect(modal.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect(document.getElementById(heading.id)).toBe(heading);
+  });
+
+  test.each([
     'highScoreDisplay',
     'highestLevelDisplay',
     'levelDisplay',

@@ -38,7 +38,10 @@ export async function trySwap(sourceCell, targetCell) {
 
   try {
     // Clear any tap selection, including a stale copy no longer in gameState
-    gameBoard.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+    gameBoard.querySelectorAll('.selected').forEach(el => {
+      el.classList.remove('selected');
+      el.removeAttribute('aria-pressed');
+    });
     setSelectedCell(null);
 
     const matchResult = await swapAndCheckMatch(sourceCell, targetCell);
@@ -204,7 +207,7 @@ function updateScoreAndObjectives(scoreGained, matchedCounts, config) {
       gameState[key] = Math.max(0, gameState[key] - matchedCounts[obj.label]);
     }
   });
-  updateObjectiveCounters(document.getElementById('objective-counters'), config.objectives, gameState);
+  updateObjectiveCounters(document.getElementById('objective-counters'), config.objectives, gameState, true);
 }
 
 

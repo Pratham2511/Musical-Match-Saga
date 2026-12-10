@@ -46,6 +46,13 @@ export function showMenu() {
     dom.restartLevelModal
   );
   
+  // Close any dialog left open so a hidden level cannot start behind the menu.
+  hideElement(dom.nextLevelModal);
+  hideElement(dom.gameOverModal);
+  hideElement(dom.congratsModal);
+  hideElement(dom.confirmHomeModal);
+  hideElement(dom.otherTabModal);
+
   // Show high score and highest level on menu
   const highScore = getHighScore();
   const highestLevel = getHighestLevel();
@@ -58,6 +65,15 @@ export function showMenu() {
   
   // Show/hide continue button, restart button, and play button based on saved progress
   const savedProgress = loadGameProgress();
+  if (dom.continueDetail) {
+    if (isValidSaveExceptBoard(savedProgress)) {
+      const livesLabel = savedProgress.lives === 1 ? 'life' : 'lives';
+      dom.continueDetail.textContent =
+        `Level ${savedProgress.level} · ${savedProgress.lives} ${livesLabel}`;
+    } else {
+      dom.continueDetail.textContent = '';
+    }
+  }
   if (savedProgress) {
     // If there's saved progress, show Continue and Restart, hide Play
     if (dom.continueButton) {
@@ -243,17 +259,20 @@ function getCurrentBoardState() {
 
 let saveFailureShown = false;
 let saveFailureTimeout = null;
-
-function reportSaveFailureOnce() {
-  if (saveFailureShown) return;
-  saveFailureShown = true;
-  const message = "Couldn't save your progress. Your browser may be blocking storage.";
+function showNotice(message) {
   announce(message);
   if (dom.saveFailedNotice) {
+    dom.saveFailedNotice.textContent = message;
     showElement(dom.saveFailedNotice);
     clearTimeout(saveFailureTimeout);
     saveFailureTimeout = setTimeout(() => hideElement(dom.saveFailedNotice), 5000);
   }
+}
+
+function reportSaveFailureOnce() {
+  if (saveFailureShown) return;
+  saveFailureShown = true;
+  showNotice("Couldn't save your progress. Your browser may be blocking storage.");
 }
 
 export function autoSaveProgress() {
@@ -338,7 +357,7 @@ export function continueGame() {
   // A damaged or outdated save must never break the game
   if (!isValidSaveExceptBoard(savedProgress)) {
     startGame();
-    announce("Your saved game couldn't be loaded, so a new game was started.");
+    showNotice("Your saved game couldn't be loaded, so a new game was started.");
     return;
   }
 
@@ -439,14 +458,13 @@ function restoreBoardState(boardState) {
       const cell = document.createElement('div');
       cell.classList.add('cell');
       cell.textContent = symbol;
-      updateCellClass(cell);
       cell.dataset.row = i;
       cell.dataset.col = j;
       cell.draggable = true;
       cell.tabIndex = 0;
       cell.setAttribute('role', 'button');
-      cell.setAttribute('aria-label', `Game tile: ${symbol}, row ${i + 1}, column ${j + 1}`);
       dom.gameBoard.appendChild(cell);
+      updateCellClass(cell);
     });
   });
   

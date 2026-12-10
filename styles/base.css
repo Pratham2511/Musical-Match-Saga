@@ -20,6 +20,7 @@ body {
     align-items: center;
     max-height: 100vh;
     margin: 0;
+     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 html, body {
@@ -29,10 +30,20 @@ html, body {
     overflow: auto;
 }
 
+
+
+/* Global box sizing */
+body {
+    box-sizing: border-box;
+}
 /* 3. Links */
 a {
-    color: inherit;
-    text-decoration: none;
+    color: var(--color-primary-dark);
+}
+
+a:hover,
+a:focus-visible {
+    text-decoration-thickness: 3px;
 }
 
 /* 4. Images */
@@ -43,7 +54,7 @@ img {
 }
 
 /* 5. Buttons */
-button {
+button, select, input {
     font-family: inherit;
 }
 
@@ -53,9 +64,9 @@ button {
 }
 
 /* 7. Accessible Focus Styles (shared, but cell/game-specific in game.css) */
-button:focus,
-[tabindex]:focus,
-a:focus {
+button:focus-visible,
+[tabindex]:focus-visible,
+a:focus-visible {
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
     box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.2);
@@ -88,4 +99,3 @@ a:focus {
         display: none;
     }
 }
-

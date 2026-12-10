@@ -10,6 +10,8 @@ function hasOpenModal() {
 
 export function startTimer(gameState, timerDisplay, handleLevelLose) {
   clearInterval(gameState.timerInterval);
+  // A new countdown never starts paused
+  gameState.timerPaused = false;
   const announcedPoints = new Set();
 
   if (gameState.timerActive) {
@@ -17,7 +19,7 @@ export function startTimer(gameState, timerDisplay, handleLevelLose) {
   }
 
   gameState.timerInterval = setInterval(() => {
-    if (!gameState.timerActive) return;
+    if (!gameState.timerActive || gameState.timerPaused) return;
 
     gameState.timer = Math.max(0, gameState.timer - 1);
     updateTimerDisplay(timerDisplay, gameState.timer);
@@ -61,4 +63,21 @@ export function resumeTimerAfterModal(gameState, wasRunning) {
   if (wasRunning && !gameState.levelComplete) {
     gameState.timerActive = true;
   }
+}
+
+// Pauses the countdown without changing timerActive, so other code that saves
+// and restores timerActive (modals, other-tab changes) is not affected.
+// Returns whether a running countdown was paused.
+export function pauseTimer(gameState) {
+  const running = gameState.timerInterval !== null &&
+    gameState.timerActive &&
+    !gameState.levelComplete &&
+    !gameState.timerPaused;
+  if (running) gameState.timerPaused = true;
+  return running;
+}
+
+// Continues the countdown from the value it was paused at.
+export function resumeTimer(gameState) {
+  gameState.timerPaused = false;
 }

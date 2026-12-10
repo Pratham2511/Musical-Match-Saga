@@ -1,5 +1,6 @@
 import { showMenu } from '../src/gameController.js';
 import * as dom from '../src/domElements.js';
+import * as storage from '../src/storage.js';
 
 describe('gameController', () => {
   let originalDom;
@@ -25,6 +26,7 @@ describe('gameController', () => {
       'howToPlayBtn',
       'homeBtn',
       'gameBoard',
+      'continueDetail',
     ];
     global.document.getElementById = jest.fn((id) => {
       if (ids.includes(id)) {
@@ -60,6 +62,7 @@ describe('gameController', () => {
     dom.highScoreDisplay = { ...mockEl(), textContent: '' };
     dom.highestLevelDisplay = { ...mockEl(), textContent: '' };
     dom.continueButton = mockEl();
+    dom.continueDetail = { ...mockEl(), textContent: '' };
     dom.restartGameBtn = mockEl();
     dom.playButton = mockEl();
     dom.homeBtn = mockEl();
@@ -70,13 +73,49 @@ describe('gameController', () => {
   afterEach(() => {
     // Restore original dom object
     Object.assign(dom, originalDom);
-    jest.clearAllMocks();
+    jest.restoreAllMocks();
   });
 
   afterAll(() => {
     // Restore document mocks
     delete global.document.getElementById;
     delete global.document.querySelector;
+  });
+
+  test('shows saved level and plural lives on Continue button', () => {
+    jest.spyOn(storage, 'loadGameProgress').mockReturnValue({
+      level: 7,
+      lives: 3,
+    });
+    jest.spyOn(storage, 'isValidSaveExceptBoard').mockReturnValue(true);
+
+    showMenu();
+
+    expect(dom.continueDetail.textContent).toBe('Level 7 · 3 lives');
+  });
+
+  test('uses singular life when only one life is saved', () => {
+    jest.spyOn(storage, 'loadGameProgress').mockReturnValue({
+      level: 2,
+      lives: 1,
+    });
+    jest.spyOn(storage, 'isValidSaveExceptBoard').mockReturnValue(true);
+
+    showMenu();
+
+    expect(dom.continueDetail.textContent).toBe('Level 2 · 1 life');
+  });
+
+  test('does not show details for an invalid save', () => {
+    jest.spyOn(storage, 'loadGameProgress').mockReturnValue({
+      level: 7,
+      lives: 3,
+    });
+    jest.spyOn(storage, 'isValidSaveExceptBoard').mockReturnValue(false);
+
+    showMenu();
+
+    expect(dom.continueDetail.textContent).toBe('');
   });
 
   test('removes game-active class from container', () => {

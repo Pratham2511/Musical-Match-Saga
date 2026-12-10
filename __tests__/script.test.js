@@ -7,6 +7,12 @@
 
 import fs from 'fs';
 import path from 'path';
+import { canSave } from '../src/storage.js';
+
+jest.mock('../src/storage.js', () => ({
+  ...jest.requireActual('../src/storage.js'),
+  canSave: jest.fn(() => true),
+}));
 
 jest.mock('../src/gameController.js', () => ({
   showMenu: jest.fn(),
@@ -48,8 +54,32 @@ function storageEvent(key) {
 describe('script.js entry point', () => {
   const initCalls = {};
 
+  test('HTML starts in home mode with the menu visible and keeps the no-script notice', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const initialDocument = new DOMParser().parseFromString(html, 'text/html');
+    const container = initialDocument.querySelector('.container');
+    const menu = initialDocument.querySelector('.menu');
+
+    expect(container.classList.contains('home-active')).toBe(true);
+    expect(container.classList.contains('game-active')).toBe(false);
+    expect(menu.classList.contains('hidden')).toBe(false);
+    expect(initialDocument.querySelector('noscript').textContent)
+      .toContain('Musical Match Saga needs JavaScript');
+    expect(html).toContain('<style>.menu { display: none; }</style>');
+  });
+
   beforeAll(async () => {
     loadRealPage();
+    // jsdom renders <dialog>, but does not implement its open/close methods.
+    const dialog = byId('confirmRestartGameDialog');
+    if (dialog) {
+      dialog.showModal = () => { dialog.open = true; };
+      dialog.close = (value = '') => {
+        dialog.open = false;
+        dialog.returnValue = value;
+        dialog.dispatchEvent(new Event('close'));
+      };
+    }
     gc = await import('../src/gameController.js');
     await import('../src/script.js');
     document.dispatchEvent(new Event('DOMContentLoaded'));
@@ -59,6 +89,7 @@ describe('script.js entry point', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    canSave.mockReturnValue(true);
   });
 
   test('init shows the menu and applies the stored timer mode', () => {
@@ -74,8 +105,27 @@ describe('script.js entry point', () => {
     expect(gc.continueGame).toHaveBeenCalledTimes(1);
   });
 
-  test('Restart Game goes back to the beginning', () => {
+  test('Restart Game asks first, with a safe default and focus restored on cancel', () => {
+    const trigger = byId('restartGameBtn');
+    trigger.classList.remove('hidden');
+    trigger.click();
+    expect(gc.restartGameFromBeginning).not.toHaveBeenCalled();
+
+    const dialog = byId('confirmRestartGameDialog');
+    const cancel = byId('keepProgressBtn');
+    expect(dialog.open).toBe(true);
+    expect(document.activeElement).toBe(cancel);
+
+    cancel.click();
+    expect(dialog.open).toBe(false);
+    expect(gc.restartGameFromBeginning).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  test('only Start again restarts the game from the beginning', () => {
     byId('restartGameBtn').click();
+    byId('startAgainBtn').click();
+    expect(byId('confirmRestartGameDialog').open).toBe(false);
     expect(gc.restartGameFromBeginning).toHaveBeenCalledTimes(1);
   });
 
@@ -99,17 +149,15 @@ describe('script.js entry point', () => {
     expect(isHidden('restartLevelModal')).toBe(true);
   });
 
-  test('next level modal buttons move on or hide the modal', () => {
+  test('next level modal buttons move on or go to the menu', () => {
+    byId('nextLevelModal').classList.remove('hidden');
     byId('confirmNextLevelBtn').click();
     expect(gc.nextLevel).toHaveBeenCalledTimes(1);
 
     byId('nextLevelModal').classList.remove('hidden');
-    byId('cancelNextLevelBtn').click();
+    byId('nextLevelHomeBtn').click();
     expect(isHidden('nextLevelModal')).toBe(true);
-
-    byId('nextLevelModal').classList.remove('hidden');
-    byId('closeNextLevelModal').click();
-    expect(isHidden('nextLevelModal')).toBe(true);
+    expect(gc.showMenu).toHaveBeenCalledTimes(1);
   });
 
   test('game over modal buttons play again or go to the menu', () => {
@@ -171,6 +219,46 @@ describe('script.js entry point', () => {
     byId('confirmHomeBtn').click();
     expect(gc.goHome).toHaveBeenCalledTimes(1);
     expect(isHidden('confirmHomeModal')).toBe(true);
+    byId('game-board-container').classList.add('hidden');
+  });
+
+  test('Home dialog does not promise a save when storage is blocked', () => {
+    canSave.mockReturnValue(false);
+    byId('game-board-container').classList.remove('hidden');
+    byId('homeBtn').click();
+    expect(byId('confirmHomeText').textContent).toBe("Your browser is blocking storage, so your progress won't be saved.");
+    expect(byId('confirmHomeBtn').textContent).toBe('Go home');
+
+    byId('cancelHomeBtn').click();
+    byId('game-board-container').classList.add('hidden');
+  });
+
+  test('Home dialog says progress will be saved when going home', () => {
+    canSave.mockReturnValue(true);
+    byId('game-board-container').classList.remove('hidden');
+    byId('homeBtn').click();
+    expect(byId('confirmHomeText').textContent).toBe("We'll save your progress so you can carry on later.");
+    expect(byId('confirmHomeBtn').textContent).toBe('Save and go home');
+
+    byId('cancelHomeBtn').click();
+    byId('game-board-container').classList.add('hidden');
+  });
+
+  test('Home dialog text resets after reopening when storage works again', () => {
+    byId('game-board-container').classList.remove('hidden');
+
+    canSave.mockReturnValue(false);
+    byId('homeBtn').click();
+    expect(byId('confirmHomeText').textContent).toBe("Your browser is blocking storage, so your progress won't be saved.");
+    expect(byId('confirmHomeBtn').textContent).toBe('Go home');
+    byId('cancelHomeBtn').click();
+
+    canSave.mockReturnValue(true);
+    byId('homeBtn').click();
+    expect(byId('confirmHomeText').textContent).toBe("We'll save your progress so you can carry on later.");
+    expect(byId('confirmHomeBtn').textContent).toBe('Save and go home');
+
+    byId('cancelHomeBtn').click();
     byId('game-board-container').classList.add('hidden');
   });
 

@@ -122,6 +122,7 @@ export async function handleCellActivate(event, gameState, setSelectedCell, areA
 
     if (!selectedCell) {
         cell.classList.add('selected');
+        cell.setAttribute('aria-pressed', 'true');
         setSelectedCell(cell);
         announce(`Selected ${cell.textContent || 'tile'}. Choose an adjacent tile to swap.`);
         return;
@@ -129,12 +130,14 @@ export async function handleCellActivate(event, gameState, setSelectedCell, areA
 
     if (selectedCell === cell) {
         selectedCell.classList.remove('selected');
+        selectedCell.removeAttribute('aria-pressed');
         setSelectedCell(null);
         announce('Deselected.');
         return;
     }
 
     selectedCell.classList.remove('selected');
+    selectedCell.removeAttribute('aria-pressed');
     setSelectedCell(null);
 
     if (areAdjacent(selectedCell, cell)) {
@@ -143,6 +146,7 @@ export async function handleCellActivate(event, gameState, setSelectedCell, areA
         // Not adjacent — move the selection to the newly tapped cell instead
         // of forcing the player to deselect first.
         cell.classList.add('selected');
+        cell.setAttribute('aria-pressed', 'true');
         setSelectedCell(cell);
         announce(`${cell.textContent || 'Tile'} is not adjacent to the previous selection. Selected ${cell.textContent || 'tile'} instead.`);
     }

@@ -15,9 +15,13 @@
   background-color: rgba(0,0,0,0.4);
   align-items: flex-start;
   justify-content: center;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-right: max(12px, env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+  box-sizing: border-box;
 }
+
 
 .modal-content {
   background: linear-gradient(180deg, #ffffff 0%, #f0edff 100%);
@@ -115,95 +119,186 @@
   margin: 20px 0 0;
 }
 
+.result-score {
+  margin: 15px 0;
+  font-size: 1.3em;
+  font-weight: 600;
+  color: #6c5ce7;
+}
+
+#confirmRestartGameDialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+#confirmRestartGameDialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.4);
+}
+
+#confirmRestartGameDialog h2 {
+  margin-bottom: 12px;
+  color: var(--color-primary);
+}
+
+#confirmRestartGameDialog p {
+  margin-bottom: 16px;
+}
+
+#confirmRestartGameDialog button {
+  margin: 4px;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+
+#startAgainBtn {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
 /* =========================
-   MODAL CUSTOMIZATION & BUTTONS
+   MODAL CUSTOMIZATION
    ========================= */
 
 #confirmHomeModal .modal-content,
 #nextLevelModal .modal-content,
 #restartLevelModal .modal-content,
 #gameOverModal .modal-content,
-#congratsModal .modal-content {
+#congratsModal .modal-content,
+#otherTabModal .modal-content {
   text-align: center;
+}
+
+#nextLevelModal h2 { margin-bottom: 12px; color: var(--color-primary); }
+#nextLevelModal p { margin-bottom: 24px; }
+
+#restartLevelModal h2 { margin-bottom: 12px; color: var(--color-primary); }
+#restartLevelModal p { margin-bottom: 24px; }
+
+#gameOverModal h2 { margin-bottom: 12px; color: var(--color-primary); }
+#gameOverModal p { margin-bottom: 24px; }
+
+#congratsModal h2 { margin-bottom: 12px; color: var(--color-primary); }
+#congratsModal p { margin-bottom: 16px; }
+
+#otherTabModal h2 { margin-bottom: 12px; color: var(--color-primary); }
+#otherTabModal p { margin-bottom: 24px; }
+
+/* =========================
+   MODAL BUTTONS
+   Both buttons in a modal share one size, border and radius.
+   The main button is filled; the second is outlined.
+   ========================= */
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
 }
 
 #confirmHomeBtn,
 #confirmNextLevelBtn,
 #confirmRestartBtn,
 #gameOverPlayAgainBtn,
-#congratsPlayAgainBtn {
-  color: #fff;
-  border-radius: 14px;
-  padding: 16px 40px;
-  font-weight: 600;
-  font-size: 1.08rem;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-  min-width: 120px;
-}
-
-#confirmHomeBtn { background: var(--color-primary); }
-#confirmHomeBtn:hover { background: var(--color-primary-dark); transform: translateY(-2px); }
-
-#nextLevelModal p { margin-bottom: 24px; }
-
-#nextLevelModal h2 { margin-bottom: 12px; color: var(--color-primary); }
-#confirmNextLevelBtn { background: var(--color-primary); }
-#confirmNextLevelBtn:hover { background: var(--color-primary-dark); transform: translateY(-2px); }
-
-#restartLevelModal h2 { margin-bottom: 12px; color: var(--color-primary); }
-#restartLevelModal p { margin-bottom: 24px; }
-#confirmRestartBtn { background: var(--color-primary); }
-#confirmRestartBtn:hover { background: var(--color-primary-dark); transform: translateY(-2px); }
-
-#gameOverModal h2 { margin-bottom: 12px; color:  var(--color-primary);}
-#gameOverModal p { margin-bottom: 24px; }
-#gameOverPlayAgainBtn { background: var(--color-primary); }
-#gameOverPlayAgainBtn:hover { background: var(--color-primary-dark); transform: translateY(-2px); }
-
-
-#congratsModal h2 { margin-bottom: 12px; color: var(--color-primary); }
-#congratsModal p { margin-bottom: 16px; }
-#congratsPlayAgainBtn { background: var(--color-primary); }
-#congratsPlayAgainBtn:hover { background: var(--color-primary-dark); transform: translateY(-2px); }
-
+#congratsPlayAgainBtn,
+#otherTabUseThisBtn,
 #cancelHomeBtn,
 #cancelNextLevelBtn,
 #cancelRestartBtn,
 #gameOverHomeBtn,
-#congratsHomeBtn {
-  background: transparent;
-  border: 2px solid var(--color-primary);
-  color: var(--color-primary-dark);
-  border-radius: 14px;
+#congratsHomeBtn,
+#otherTabGoHomeBtn {
+  box-sizing: border-box;
+  min-width: 120px;
+  min-height: 48px;
   padding: 12px 28px;
-  font-weight: 600;
+  border: 2px solid var(--color-primary);
+  border-radius: 14px;
   font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
   transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.12s;
-  outline: none;
+}
+
+/* Main button */
+#confirmHomeBtn,
+#confirmNextLevelBtn,
+#confirmRestartBtn,
+#gameOverPlayAgainBtn,
+#congratsPlayAgainBtn,
+#otherTabUseThisBtn {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+#confirmHomeBtn:hover,
+#confirmNextLevelBtn:hover,
+#confirmRestartBtn:hover,
+#gameOverPlayAgainBtn:hover,
+#congratsPlayAgainBtn:hover,
+#otherTabUseThisBtn:hover {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  transform: translateY(-2px);
+}
+
+/* Second button */
+#cancelHomeBtn,
+#cancelNextLevelBtn,
+#cancelRestartBtn,
+#gameOverHomeBtn,
+#congratsHomeBtn,
+#otherTabGoHomeBtn {
+  background: transparent;
+  color: var(--color-primary-dark);
 }
 
 #cancelHomeBtn:hover,
 #cancelNextLevelBtn:hover,
 #cancelRestartBtn:hover,
 #gameOverHomeBtn:hover,
-#congratsHomeBtn:hover {
+#congratsHomeBtn:hover,
+#otherTabGoHomeBtn:hover {
   background: #f0edff;
   border-color: #8f72dd;
   color: var(--color-primary-dark);
   transform: translateY(-2px);
 }
 
-#cancelHomeBtn:focus,
-#cancelNextLevelBtn:focus,
-#cancelRestartBtn:focus,
-#gameOverHomeBtn:focus,
-#congratsHomeBtn:focus {
+#cancelHomeBtn:focus-visible,
+#cancelNextLevelBtn:focus-visible,
+#cancelRestartBtn:focus-visible,
+#gameOverHomeBtn:focus-visible,
+#congratsHomeBtn:focus-visible,
+#otherTabGoHomeBtn:focus-visible {
   box-shadow: 0 0 0 3px #d1c4e9;
-  outline: none;
 }
+
+/* Narrow screens: stack the buttons full width, main button first. */
+@media (max-width: 480px) {
+  .modal-actions {
+    flex-direction: column;
+  }
+
+  .modal-actions button {
+    width: 100%;
+  }
+}
+
+/* Fit both Return Home actions on one row at common phone widths. */
+@media (min-width: 390px) and (max-width: 480px) {
+  #confirmHomeModal .modal-actions {
+    flex-direction: row;
+  }
+
+  #confirmHomeModal .modal-actions button {
+    width: auto;
+    padding-inline: 8px;
+  }
+}
+
 /* "New best score!" line of the Game Over and Congratulations modals.
    The global reduced-motion rule in base.css turns the pop off. */
 .new-best {

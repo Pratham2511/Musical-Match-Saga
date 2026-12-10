@@ -1,7 +1,7 @@
 // board.test.js - Unit tests for board.js
 // Add your tests here
 import { getSafeSymbol, findMatches, dropAndRefill, hasPossibleMoves, generateGameBoard, updateCellClass, reshuffleBoard } from '../src/board.js';
-import { BOARD_SIZE, SYMBOLS, SYMBOL_TO_CLASS } from '../src/constants.js';
+import { BOARD_SIZE, SYMBOLS, SYMBOL_TO_CLASS, SYMBOL_TO_NAME } from '../src/constants.js';
 
 describe('board', () => {
   test('findMatches identifies horizontal and vertical matches', () => {
@@ -106,7 +106,7 @@ describe('board', () => {
       for (let col = 0; col < BOARD_SIZE; col++) {
         const idx = row * BOARD_SIZE + col;
         const cell = gameBoard.children[idx];
-        const expectedLabel = `Game tile: ${cell.textContent}, row ${row + 1}, column ${col + 1}`;
+        const expectedLabel = `Game tile: ${SYMBOL_TO_NAME[cell.textContent]}, row ${row + 1}, column ${col + 1}`;
         expect(cell.getAttribute('aria-label')).toBe(expectedLabel);
       }
     }
@@ -184,5 +184,61 @@ describe('reshuffleBoard', () => {
     expect(() => {
       reshuffleBoard(gameBoard, 2, SYMBOLS, getSafeSymbol, () => true, undefined);
     }).not.toThrow();
+  });
+});
+
+
+describe('dynamic tile accessibility labels', () => {
+  test('updates the readable instrument name and position when a tile changes', () => {
+    const board = document.createElement('div');
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    first.className = second.className = 'cell';
+    first.textContent = '🎻';
+    second.textContent = '🎹';
+    board.append(first, second);
+
+    updateCellClass(first);
+    updateCellClass(second);
+    expect(first.getAttribute('aria-label')).toBe('Game tile: Violin, row 1, column 1');
+    expect(second.getAttribute('aria-label')).toBe('Game tile: Piano, row 1, column 2');
+
+    first.textContent = '🎺';
+    updateCellClass(first);
+    expect(first.getAttribute('aria-label')).toBe('Game tile: Trumpet, row 1, column 1');
+  });
+
+  test('labels empty and unknown symbols safely', () => {
+    const board = document.createElement('div');
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    board.appendChild(cell);
+
+    updateCellClass(cell);
+    expect(cell.getAttribute('aria-label')).toBe('Game tile: Empty, row 1, column 1');
+
+    cell.textContent = '❓';
+    expect(() => updateCellClass(cell)).not.toThrow();
+    expect(cell.getAttribute('aria-label')).toBe('Game tile: Unknown instrument, row 1, column 1');
+  });
+
+  test('dropAndRefill keeps labels synchronized with current symbols and positions', () => {
+    const board = document.createElement('div');
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = i < 3 ? '' : SYMBOLS[i % SYMBOLS.length];
+      board.appendChild(cell);
+    }
+
+    dropAndRefill(board, 3, SYMBOLS, () => '🎻');
+
+    Array.from(board.children).forEach((cell, index) => {
+      const row = Math.floor(index / 3) + 1;
+      const col = index % 3 + 1;
+      expect(cell.getAttribute('aria-label')).toBe(
+        `Game tile: ${SYMBOL_TO_NAME[cell.textContent]}, row ${row}, column ${col}`
+      );
+    });
   });
 });

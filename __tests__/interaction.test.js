@@ -376,6 +376,55 @@ describe('handleCellActivate', () => {
     expect(gameState.selectedCell).toBe(second);
   });
 
+  test('sets aria-pressed on the selected cell', async () => {
+    const cell = document.createElement('div');
+    cell.classList.add('cell');
+
+    await handleCellActivate({ currentTarget: cell }, gameState, setSelectedCell, jest.fn(), jest.fn());
+
+    expect(cell.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('removes aria-pressed when the cell is deselected', async () => {
+    const cell = document.createElement('div');
+    cell.classList.add('cell');
+    const event = { currentTarget: cell };
+
+    await handleCellActivate(event, gameState, setSelectedCell, jest.fn(), jest.fn());
+    await handleCellActivate(event, gameState, setSelectedCell, jest.fn(), jest.fn());
+
+    expect(cell.hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  test('removes aria-pressed after a swap', async () => {
+    const first = document.createElement('div');
+    first.classList.add('cell');
+    const second = document.createElement('div');
+    second.classList.add('cell');
+    const areAdjacent = jest.fn().mockReturnValue(true);
+    const trySwap = jest.fn().mockResolvedValue();
+
+    await handleCellActivate({ currentTarget: first }, gameState, setSelectedCell, areAdjacent, trySwap);
+    await handleCellActivate({ currentTarget: second }, gameState, setSelectedCell, areAdjacent, trySwap);
+
+    expect(first.hasAttribute('aria-pressed')).toBe(false);
+    expect(second.hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  test('moves aria-pressed to the new cell when the selection moves', async () => {
+    const first = document.createElement('div');
+    first.classList.add('cell');
+    const second = document.createElement('div');
+    second.classList.add('cell');
+    const areAdjacent = jest.fn().mockReturnValue(false);
+
+    await handleCellActivate({ currentTarget: first }, gameState, setSelectedCell, areAdjacent, jest.fn());
+    await handleCellActivate({ currentTarget: second }, gameState, setSelectedCell, areAdjacent, jest.fn());
+
+    expect(first.hasAttribute('aria-pressed')).toBe(false);
+    expect(second.getAttribute('aria-pressed')).toBe('true');
+  });
+
   test('does nothing while a move is resolving', async () => {
     gameState.isResolving = true;
     const cell = document.createElement('div');

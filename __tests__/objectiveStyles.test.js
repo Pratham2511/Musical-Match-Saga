@@ -16,4 +16,17 @@ describe('objective counter styles', () => {
     expect(rule).not.toBeNull();
     expect(rule[1]).not.toMatch(/padding/);
   });
+
+  test('defines scoped pulse and completion-pop animations', () => {
+    expect(css).toMatch(/#objective-counters > span\.objective-counter-pulse\s*\{[^}]*animation:\s*objectiveCounterPulse/);
+    expect(css).toMatch(/@keyframes objectiveCounterPulse\s*\{/);
+    expect(css).toMatch(/#objective-counters > span\.objective-counter-complete-pop\s*\{[^}]*animation:\s*objectiveCounterCompletePop/);
+    expect(css).toMatch(/@keyframes objectiveCounterCompletePop\s*\{/);
+  });
+
+  test('disables objective counter animations for reduced motion', () => {
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*#objective-counters > span\.objective-counter-pulse,\s*#objective-counters > span\.objective-counter-complete-pop\s*\{[^}]*animation:\s*none !important;/
+    );
+  });
 });

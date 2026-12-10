@@ -59,6 +59,7 @@ On top of that:
 - **Several matches at once:** +20 for each match after the first.
 - **Level bonus:** when you win a level, +20 for each move left and +2 for each second left.
 - **Chain reactions:** when falling tiles make new matches, each wave after the first adds 20 × its place in the chain (+40 for the 2nd wave, +60 for the 3rd, and so on).
+- **Best Score:** your total score so far is saved as your Best Score each time you win a level, if it beats your old one.
 
 ---
 
@@ -67,7 +68,7 @@ On top of that:
 - 20 levels, each with its own instruments to collect, move limit and timer
 - 5 lives, a running total score, and a game over screen with your final score
 - Progress saved in your browser, so you can close the game and carry on later
-- Best score and highest level reached shown on the home screen
+- Best score updates after every level you win, and highest level reached, both shown on the home screen
 - Plays with a mouse, touch or keyboard, on desktop and mobile
 - Screen reader support, including announcements for matches and level results. Accessibility is a priority and still being improved: see the issues labelled [`accessibility`](https://github.com/hannahro15/Musical-Match-Saga/issues?q=is%3Aissue%20is%3Aopen%20label%3Aaccessibility)
 - Respects the reduced-motion setting on your device

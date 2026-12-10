@@ -1,7 +1,14 @@
 // timer.test.js - Unit tests for timer.js
 // Add your tests here
 
-import { startTimer, stopTimer, pauseTimerForModal, resumeTimerAfterModal } from '../src/timer.js';
+import {
+  startTimer,
+  stopTimer,
+  pauseTimerForModal,
+  resumeTimerAfterModal,
+  pauseTimer,
+  resumeTimer
+} from '../src/timer.js';
 import { gameState } from '../src/gameState.js';
 import { jest } from '@jest/globals';
 import * as ui from '../src/ui.js';
@@ -219,6 +226,95 @@ describe('pause while a modal is open', () => {
     const wasRunning = pauseTimerForModal(gameState);
     resumeTimerAfterModal(gameState, wasRunning);
     expect(gameState.timerActive).toBe(false);
+  });
+});
+
+describe('pause while the page is hidden', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    stopTimer(gameState);
+    gameState.timerPaused = false;
+    gameState.timerActive = true;
+    gameState.levelComplete = false;
+    gameState.timer = 0;
+  });
+
+  test('time does not go down while the page is hidden', () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '<div id="timer"></div>';
+    const display = document.getElementById('timer');
+    const lose = jest.fn();
+    gameState.timer = 5;
+    gameState.movesLeft = 3;
+    gameState.levelComplete = false;
+    gameState.timerActive = true;
+    startTimer(gameState, display, lose);
+    jest.advanceTimersByTime(1000);
+    expect(gameState.timer).toBe(4);
+
+    expect(pauseTimer(gameState)).toBe(true);
+    jest.advanceTimersByTime(20000);
+    expect(gameState.timer).toBe(4);
+    expect(display.textContent).toBe('Time: 4s');
+    expect(lose).not.toHaveBeenCalled();
+  });
+
+  test('after the page is visible again the timer continues from the same value', () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '<div id="timer"></div>';
+    const display = document.getElementById('timer');
+    gameState.timer = 5;
+    gameState.levelComplete = false;
+    gameState.timerActive = true;
+    startTimer(gameState, display, () => {});
+    jest.advanceTimersByTime(2000);
+    expect(gameState.timer).toBe(3);
+
+    pauseTimer(gameState);
+    jest.advanceTimersByTime(20000);
+    resumeTimer(gameState);
+    expect(gameState.timer).toBe(3);
+
+    jest.advanceTimersByTime(1000);
+    expect(gameState.timer).toBe(2);
+    expect(display.textContent).toBe('Time: 2s');
+  });
+
+  test('pausing does not change timerActive', () => {
+    jest.useFakeTimers();
+    gameState.timer = 5;
+    gameState.timerActive = true;
+    startTimer(gameState, {}, () => {});
+    pauseTimer(gameState);
+    expect(gameState.timerActive).toBe(true);
+  });
+
+  test('a new countdown is not left paused', () => {
+    jest.useFakeTimers();
+    gameState.timer = 5;
+    gameState.timerActive = true;
+    startTimer(gameState, {}, () => {});
+    pauseTimer(gameState);
+    stopTimer(gameState);
+
+    startTimer(gameState, {}, () => {});
+    jest.advanceTimersByTime(1000);
+    expect(gameState.timer).toBe(4);
+  });
+
+  test('does not pause a timer that is not running', () => {
+    gameState.timerActive = false;
+    gameState.timer = 5;
+    startTimer(gameState, {}, () => {});
+    expect(pauseTimer(gameState)).toBe(false);
+
+    gameState.timerActive = true;
+    gameState.levelComplete = true;
+    expect(pauseTimer(gameState)).toBe(false);
+
+    gameState.levelComplete = false;
+    stopTimer(gameState);
+    expect(pauseTimer(gameState)).toBe(false);
   });
 });
 

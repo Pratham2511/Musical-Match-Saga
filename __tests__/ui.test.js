@@ -28,6 +28,48 @@ describe('UI functions', () => {
     expect(container.children.length).toBe(2);
     expect(container.children[0].textContent).toBe('🔴: 2');
     expect(container.children[1].textContent).toBe('🔵: 1');
+    expect(container.children[0].dataset.value).toBe('2');
+    expect(container.children[0].classList.contains('objective-counter-pulse')).toBe(false);
+  });
+
+  test('updateObjectiveCounters does not animate an initial render when prior values are higher', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<span data-value="5">🎻: 5</span>';
+    const objectives = [{ label: 'violin', symbol: '🎻', count: 5 }];
+
+    updateObjectiveCounters(container, objectives, { violinLeft: 2 });
+
+    expect(container.children[0].textContent).toBe('🎻: 2');
+    expect(container.children[0].classList.contains('objective-counter-pulse')).toBe(false);
+    expect(container.children[0].classList.contains('objective-counter-complete-pop')).toBe(false);
+  });
+
+  test('updateObjectiveCounters does not animate unchanged values', () => {
+    const container = document.createElement('div');
+    const objectives = [{ label: 'violin', symbol: '🎻', count: 5 }];
+    updateObjectiveCounters(container, objectives, { violinLeft: 3 });
+
+    updateObjectiveCounters(container, objectives, { violinLeft: 3 }, true);
+
+    expect(container.children[0].dataset.value).toBe('3');
+    expect(container.children[0].classList.contains('objective-counter-pulse')).toBe(false);
+    expect(container.children[0].classList.contains('objective-counter-complete-pop')).toBe(false);
+  });
+
+  test('updateObjectiveCounters pulses only counters whose values decrease', () => {
+    const container = document.createElement('div');
+    const objectives = [
+      { label: 'violin', symbol: '🎻', count: 5 },
+      { label: 'piano', symbol: '🎹', count: 3 }
+    ];
+    updateObjectiveCounters(container, objectives, { violinLeft: 5, pianoLeft: 2 });
+
+    updateObjectiveCounters(container, objectives, { violinLeft: 3, pianoLeft: 2 }, true);
+
+    expect(container.children[0].classList.contains('objective-counter-pulse')).toBe(true);
+    expect(container.children[0].dataset.value).toBe('3');
+    expect(container.children[1].classList.contains('objective-counter-pulse')).toBe(false);
+    expect(container.children[1].dataset.value).toBe('2');
   });
 
   test('updateObjectiveCounters marks an objective as done when it reaches zero', () => {
@@ -44,6 +86,35 @@ describe('UI functions', () => {
     expect(piano.classList.contains('done')).toBe(false);
     expect(piano.textContent).toBe('🎹: 2');
     expect(piano.hasAttribute('aria-label')).toBe(false);
+  });
+
+  test('updateObjectiveCounters pops when an objective decreases to zero and preserves done markup', () => {
+    const container = document.createElement('div');
+    const objectives = [{ label: 'violin', symbol: '🎻', count: 5 }];
+    updateObjectiveCounters(container, objectives, { violinLeft: 1 });
+
+    updateObjectiveCounters(container, objectives, { violinLeft: 0 }, true);
+
+    const [violin] = container.children;
+    expect(violin.dataset.value).toBe('0');
+    expect(violin.classList.contains('done')).toBe(true);
+    expect(violin.classList.contains('objective-counter-complete-pop')).toBe(true);
+    expect(violin.classList.contains('objective-counter-pulse')).toBe(false);
+    expect(violin.textContent).toBe('🎻: ✓');
+    expect(violin.getAttribute('aria-label')).toBe('Violin: done');
+  });
+
+  test('updateObjectiveCounters does not replay the completion pop for an unchanged zero', () => {
+    const container = document.createElement('div');
+    const objectives = [{ label: 'violin', symbol: '🎻', count: 5 }];
+    updateObjectiveCounters(container, objectives, { violinLeft: 1 });
+    updateObjectiveCounters(container, objectives, { violinLeft: 0 }, true);
+
+    updateObjectiveCounters(container, objectives, { violinLeft: 0 }, true);
+
+    expect(container.children[0].dataset.value).toBe('0');
+    expect(container.children[0].classList.contains('done')).toBe(true);
+    expect(container.children[0].classList.contains('objective-counter-complete-pop')).toBe(false);
   });
 
   test('updateObjectiveCounters removes the done state when an objective is not finished', () => {

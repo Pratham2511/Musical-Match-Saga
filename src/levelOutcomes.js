@@ -1,11 +1,28 @@
 // levelOutcomes.js - Handles win/lose outcomes for levels
 import { gameState } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { saveHighScore, saveHighestLevel, clearGameProgress, saveLevelStart } from './storage.js';
+import { getHighScore, saveHighScore, saveHighestLevel, clearGameProgress, saveLevelStart } from './storage.js';
 import { announce, formatScore } from './utils.js';
 import { stopTimer } from './timer.js';
 import { MOVE_BONUS, TIME_BONUS } from './constants.js';
 import { updateLivesDisplay, updateScoreDisplay, updateTotalScoreDisplay } from './ui.js';
+
+// The Best Score from when the current game started. Best Score is now saved
+// after every level won, so by the end of a game it already holds this run's
+// score. This lets Game Over and Congratulations still say "New best score!".
+let bestScoreAtStart = null;
+
+export function resetBestScoreAtStart() {
+    bestScoreAtStart = null;
+}
+
+// Call before saving a score. A new game starts at level 1, and nothing in a
+// game changes the saved best before its first level win, so level 1 refreshes it.
+function rememberBestScore() {
+    if (bestScoreAtStart === null || gameState.level === 1) {
+        bestScoreAtStart = getHighScore();
+    }
+}
 
 // Show the "New best score!" line of a result modal only when a record was set.
 function toggleNewBest(id, isNewBest) {
@@ -13,8 +30,7 @@ function toggleNewBest(id, isNewBest) {
     if (line) line.classList.toggle('hidden', !isNewBest);
 }
 
-// Adds points for moves and seconds left to the score and total score, and
-// returns a short text describing the bonus for the result modal.
+// Adds points for moves and seconds left to the score and total score, and updates the display.
 function applyWinBonus() {
     const movesLeft = Math.max(0, Number(gameState.movesLeft) || 0);
     // No time bonus when the timer is off
@@ -30,18 +46,6 @@ function applyWinBonus() {
     const totalEl = document.getElementById('totalScoreDisplay');
     if (scoreEl) updateScoreDisplay(scoreEl, gameState.score);
     if (totalEl) updateTotalScoreDisplay(totalEl, gameState.totalScore);
-
-    return {
-        total,
-        spoken: total > 0 ? ' ' : '',
-        text: `Moves left: ${movesLeft} × ${MOVE_BONUS} = +${formatScore(moveBonus)}.` +
-            (timerOff ? '' : ` Time left: ${timeLeft}s × ${TIME_BONUS} = +${formatScore(timeBonus)}.`)
-    };
-}
-
-function showBonus(id, text) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
 }
 
 export function handleLevelWin() {
@@ -49,16 +53,22 @@ export function handleLevelWin() {
     gameState.timerActive = false;
     stopTimer(gameState);
     const isFinalLevel = gameState.level >= LEVELS.length;
-    const bonus = applyWinBonus();
+    applyWinBonus();
+    // gameState.totalScore is already kept live in sync with each
+    // match's score gain (see boardController.js's
+    // updateScoreAndObjectives), so it already includes gameState.score.
+    // Save the best score after every level won, not only the last. It is
+    // saved silently: only the final results announce a new best.
+    rememberBestScore();
+    saveHighScore(gameState.totalScore);
 
     if (isFinalLevel) {
-        // gameState.totalScore is already kept live in sync with each
-        // match's score gain (see boardController.js's
-        // updateScoreAndObjectives), so it already includes gameState.score.
         const finalScore = gameState.totalScore;
         gameState.score = 0;
 
-        const isNewBest = saveHighScore(finalScore);
+        // The score is already saved, so compare with the best from the start.
+        const isNewBest = finalScore > bestScoreAtStart;
+        resetBestScoreAtStart();
         saveHighestLevel(LEVELS.length);
         clearGameProgress();
 
@@ -67,12 +77,11 @@ export function handleLevelWin() {
         if (congratsFinalScore) {
             congratsFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
         }
-        showBonus('congratsBonus', bonus.text);
         toggleNewBest('congratsNewBest', isNewBest);
         if (congratsModal) congratsModal.classList.remove('hidden');
         announce(isNewBest
-            ? `Congratulations! You completed all levels.${bonus.spoken}${bonus.spoken && bonus.text} New best score: ${formatScore(finalScore)}!`
-            : `Congratulations! You completed all levels with a total score of ${formatScore(finalScore)}.${bonus.spoken}${bonus.spoken && bonus.text}`);
+            ? `Congratulations! You completed all levels. New best score: ${formatScore(finalScore)}!`
+            : `Congratulations! You completed all levels with a total score of ${formatScore(finalScore)}.`);
         return;
     }
 
@@ -83,11 +92,19 @@ export function handleLevelWin() {
 
     // Show next level modal and ensure Next Level button is visible
     const nextLevelModal = document.getElementById('nextLevelModal');
+    const nextLevelTitle = document.getElementById('nextLevelTitle');
+    if (nextLevelTitle) {
+        nextLevelTitle.textContent = `Level ${gameState.level} complete!`;
+    }
     const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn');
-    showBonus('levelBonus', bonus.text);
+    const levelScore = document.getElementById('levelScore');
+    if (levelScore) {
+        levelScore.textContent = `Score: ${formatScore(gameState.score)}`;
+        levelScore.classList.remove('hidden');
+    }
     if (nextLevelModal) nextLevelModal.classList.remove('hidden');
     if (confirmNextLevelBtn) confirmNextLevelBtn.classList.remove('hidden');
-    announce(`Level ${gameState.level} complete!${bonus.spoken}${bonus.spoken && bonus.text} Ready for the next challenge.`);
+    announce(`Level ${gameState.level} complete! Score: ${formatScore(gameState.score)}. Ready for the next challenge.`);
 }
 
 export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
@@ -106,13 +123,18 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
 
     // If out of lives, show game over modal instead of restart modal
     if (gameState.lives <= 0) {
+        const level = gameState.level;
         // gameState.totalScore already includes gameState.score — see the
-        // matching comment in the final-level branch of handleLevelWin above.
+        // matching comment in handleLevelWin above.
         const finalScore = gameState.totalScore;
         gameState.score = 0;
 
-        // Save high score if it's a new record and clear saved progress
-        const isNewBest = saveHighScore(finalScore);
+        // Save the score if it's a record. Earlier levels may have saved it
+        // already, so compare with the best from when the game started.
+        rememberBestScore();
+        saveHighScore(finalScore);
+        const isNewBest = finalScore > bestScoreAtStart;
+        resetBestScoreAtStart();
         clearGameProgress();
 
         const gameOverModal = document.getElementById('gameOverModal');
@@ -120,13 +142,17 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         if (gameOverFinalScore) {
             gameOverFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
         }
+        const gameOverLevel = document.getElementById('gameOverLevel');
+        if (gameOverLevel) {
+            gameOverLevel.textContent = `You reached level ${level} of ${LEVELS.length}`;
+        }
         toggleNewBest('gameOverNewBest', isNewBest);
         if (gameOverModal) {
             gameOverModal.classList.remove('hidden');
         }
         announce(isNewBest
-            ? `Game over. New best score: ${formatScore(finalScore)}!`
-            : `Game over. You've run out of lives. Total score: ${formatScore(finalScore)}.`);
+            ? `Game over on level ${level}. New best score: ${formatScore(finalScore)}!`
+            : `Game over on level ${level}. You've run out of lives. Total score: ${formatScore(finalScore)}.`);
         return;
     }
 

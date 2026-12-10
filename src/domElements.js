@@ -3,6 +3,7 @@
 // Menu elements
 export const playButton = document.getElementById('playBtn');
 export const continueButton = document.getElementById('continueBtn');
+export const continueDetail = document.getElementById('continueDetail');
 export const restartGameBtn = document.getElementById('restartGameBtn');
 export const howToPlayBtn = document.getElementById('howToPlayBtn');
 export const homeBtn = document.getElementById('homeBtn');
@@ -37,8 +38,7 @@ export const closeRestartModal = document.getElementById('closeRestartModal');
 // Next level modal
 export const nextLevelModal = document.getElementById('nextLevelModal');
 export const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn');
-export const cancelNextLevelBtn = document.getElementById('cancelNextLevelBtn');
-export const closeNextLevelModal = document.getElementById('closeNextLevelModal');
+export const nextLevelHomeBtn = document.getElementById('nextLevelHomeBtn');
 
 // How to play modal
 export const howToPlayModal = document.getElementById('howToPlayModal');
@@ -55,8 +55,14 @@ export const congratsFinalScore = document.getElementById('congratsFinalScore');
 export const congratsPlayAgainBtn = document.getElementById('congratsPlayAgainBtn');
 export const congratsHomeBtn = document.getElementById('congratsHomeBtn');
 
+// Confirm home modal
+export const confirmHomeModal = document.getElementById('confirmHomeModal');
+
 
 // Changed-in-another-tab modal
 export const otherTabModal = document.getElementById('otherTabModal');
 export const otherTabUseThisBtn = document.getElementById('otherTabUseThisBtn');
 export const otherTabGoHomeBtn = document.getElementById('otherTabGoHomeBtn');
+
+// Save notice
+export const saveFailedNotice = document.getElementById('saveFailedNotice');

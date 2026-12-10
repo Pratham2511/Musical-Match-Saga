@@ -104,6 +104,8 @@ import {
   handleSavedGameChangedElsewhere,
   useThisTab,
   leaveForOtherTab,
+  showGameUI,
+  showMenu,
 } from '../src/gameController.js';
 
 function validBoard(symbol = SYMBOLS[0]) {
@@ -131,7 +133,7 @@ describe('gameController flow', () => {
     dom.scoreDisplay = el(true);
     dom.timerDisplay = el(true);
     dom.livesDisplay = el();
-    dom.totalScoreDisplay = el(true);
+    dom.saveFailedNotice = el(true);
     dom.objectiveCounters = el();
     dom.highScoreDisplay = el(true);
     dom.highestLevelDisplay = el(true);
@@ -146,6 +148,7 @@ describe('gameController flow', () => {
     dom.gameOverModal = el(true);
     dom.congratsModal = el(true);
     dom.congratsFinalScore = el();
+    dom.confirmHomeModal = el(true);
     dom.otherTabModal = el(true);
     dom.otherTabUseThisBtn = el();
     dom.otherTabGoHomeBtn = el();
@@ -264,6 +267,14 @@ describe('gameController flow', () => {
     expect(dom.gameBoardContainer.classList.contains('hidden')).toBe(false);
   });
 
+  test('game UI activates game mode and returning to the menu restores home mode', () => {
+    showGameUI();
+    expect(dom.container.classList.contains('game-active')).toBe(true);
+
+    showMenu();
+    expect(dom.container.classList.contains('game-active')).toBe(false);
+  });
+
   test('restartGameFromBeginning clears progress then starts a new game', () => {
     gameState.level = 2;
     restartGameFromBeginning();
@@ -352,7 +363,7 @@ describe('gameController flow', () => {
     ['timer is not a number', (s) => { s.timer = NaN; }],
     ['objectives do not match the level', (s) => { s.objectives = { alphaLeft: 1 }; }],
     ['objectives are missing', (s) => { delete s.objectives; }],
-  ])('continueGame starts a new game and says so when %s', (_name, damage) => {
+    ])('continueGame starts a new game and says so when %s', (_name, damage) => {
     const save = goodSave();
     damage(save);
     storageMock.loadGameProgress.mockReturnValueOnce(save);
@@ -360,6 +371,9 @@ describe('gameController flow', () => {
     expect(gameState.level).toBe(1);
     expect(gameState.lives).toBe(INITIAL_LIVES);
     expect(storageMock.clearGameProgress).toHaveBeenCalled();
+    // 👇 paste the two lines HERE
+    expect(dom.saveFailedNotice.textContent).toBe("Your saved game couldn't be loaded, so a new game was started.");
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
   });
 
   test.each([
@@ -531,6 +545,66 @@ describe('gameController flow', () => {
       leaveForOtherTab();
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
       expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+    });
+  });
+
+  describe('returning to the home screen', () => {
+    test.each([
+      ['next level', 'nextLevelModal'],
+      ['game over', 'gameOverModal'],
+      ['congratulations', 'congratsModal'],
+      ['return to home', 'confirmHomeModal'],
+      ['changed in another tab', 'otherTabModal'],
+    ])('showMenu hides the %s dialog that is open', (_name, dialog) => {
+      dom[dialog].classList.remove('hidden');
+      showMenu();
+      expect(dom[dialog].classList.contains('hidden')).toBe(true);
+    });
+
+    test('leaveForOtherTab with Level Complete open leaves no dialog open', () => {
+      dom.gameBoardContainer.classList.remove('hidden');
+      dom.nextLevelModal.classList.remove('hidden');
+      handleSavedGameChangedElsewhere();
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(false);
+
+      leaveForOtherTab();
+
+      [
+        dom.nextLevelModal,
+        dom.gameOverModal,
+        dom.congratsModal,
+        dom.confirmHomeModal,
+        dom.otherTabModal,
+      ].forEach(dialog => {
+        expect(dialog.classList.contains('hidden')).toBe(true);
+      });
+    });
+
+    test('win, then Home, then Continue starts the next level', () => {
+      startGame();
+      expect(gameState.level).toBe(1);
+
+      // Simulate level 1 win: board locked, Level Complete modal open, next level saved
+      gameState.levelComplete = true;
+      dom.nextLevelModal.classList.remove('hidden');
+      storageMock.loadGameProgress.mockReturnValue({
+        level: 2,
+        lives: INITIAL_LIVES,
+        score: 0,
+        totalScore: 100,
+        movesLeft: mockLevels[1].moves,
+        timer: mockLevels[1].timer,
+        objectives: { betaLeft: 3 },
+        boardState: null,
+      });
+
+      showMenu();
+      expect(dom.nextLevelModal.classList.contains('hidden')).toBe(true);
+
+      continueGame();
+      expect(gameState.level).toBe(2);
+      expect(gameState.levelComplete).toBe(false);
+      storageMock.loadGameProgress.mockReturnValue(null);
     });
   });
 });

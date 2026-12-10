@@ -45,16 +45,26 @@ export function updateHighScoreDisplay(highScoreDisplay, highScore) {
 }
 
 
-export function updateObjectiveCounters(objectiveCountersContainer, objectives, state) {
+export function updateObjectiveCounters(objectiveCountersContainer, objectives, state, animateChanges = false) {
   if (!objectiveCountersContainer) return;
+  const previousValues = Array.from(objectiveCountersContainer.children, counter => Number(counter.dataset.value));
   objectiveCountersContainer.innerHTML = objectives
-    .map(obj => {
+    .map((obj, index) => {
       const left = state[obj.label + 'Left'] ?? obj.count;
+      const previousValue = previousValues[index];
+      const decreased = animateChanges && Number.isFinite(previousValue) && left < previousValue;
+      const classes = [];
+
       if (left <= 0) {
+        classes.push('done');
+        if (decreased && previousValue > 0) classes.push('objective-counter-complete-pop');
         const name = obj.label.charAt(0).toUpperCase() + obj.label.slice(1);
-        return `<span class="done" role="img" aria-label="${name}: done"><span class="objective-symbol">${obj.symbol}</span>: ✓</span>`;
+        return `<span class="${classes.join(' ')}" data-value="${left}" role="img" aria-label="${name}: done"><span class="objective-symbol">${obj.symbol}</span>: ✓</span>`;
       }
-      return `<span>${obj.symbol}: ${left}</span>`;
+
+      if (decreased) classes.push('objective-counter-pulse');
+      const classAttribute = classes.length ? ` class="${classes.join(' ')}"` : '';
+      return `<span${classAttribute} data-value="${left}">${obj.symbol}: ${left}</span>`;
     })
     .join('');
 }

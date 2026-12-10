@@ -42,16 +42,25 @@ export function canSave() {
   }
 }
 
+// A usable high score is a whole number of 0 or more; anything else counts as 0.
+function cleanHighScore(value) {
+  return Number.isInteger(value) && value >= 0 ? value : 0;
+}
+
+// A usable highest level is a whole number from 0 to LEVELS.length; anything else counts as 0.
+function cleanHighestLevel(value) {
+  return isWholeNumberInRange(value, 0, LEVELS.length) ? value : 0;
+}
+
 export function getHighScore() {
-  const score = readStore().highScore;
-  return isNumberAtLeastZero(score) ? score : 0;
+  return cleanHighScore(readStore().highScore);
 }
 
 export function saveHighScore(score) {
   const parsed = readStore();
 
-  // Only update if new score is higher
-  if (isNumberAtLeastZero(score) && score > (isNumberAtLeastZero(parsed.highScore) ? parsed.highScore : 0)) {
+  // Only update if new score is a whole number and higher than the cleaned stored score
+  if (Number.isInteger(score) && score > cleanHighScore(parsed.highScore)) {
     parsed.highScore = score;
     return writeStore(parsed); // true indicates new high score
   }
@@ -59,15 +68,14 @@ export function saveHighScore(score) {
 }
 
 export function getHighestLevel() {
-  const level = readStore().highestLevel;
-  return isNumberAtLeastZero(level) ? Math.min(level, LEVELS.length) : 0;
+  return cleanHighestLevel(readStore().highestLevel);
 }
 
 export function saveHighestLevel(level) {
   const parsed = readStore();
 
-  // Only update if new level is higher
-  if (isNumberAtLeastZero(level) && level > (isNumberAtLeastZero(parsed.highestLevel) ? parsed.highestLevel : 0)) {
+  // Only update if new level is valid and higher than the cleaned stored level
+  if (isWholeNumberInRange(level, 0, LEVELS.length) && level > cleanHighestLevel(parsed.highestLevel)) {
     parsed.highestLevel = level;
     return writeStore(parsed);
   }
