@@ -91,8 +91,8 @@ import * as timerMock from '../src/timer.js';
 import * as levelOutcomesMock from '../src/levelOutcomes.js';
 import { LEVELS as mockLevels } from '../src/levels.js';
 import { gameState } from '../src/gameState.js';
-import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
 import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
+import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
 import * as dom from '../src/domElements.js';
 import {
   resetGame,
@@ -165,6 +165,7 @@ describe('gameController flow', () => {
       isResolving: false,
       level: 1,
       levelComplete: false,
+      levelEndSave: null,
       timer: 0,
       timerInterval: null,
       timerActive: false,
@@ -182,6 +183,7 @@ describe('gameController flow', () => {
     delete gameState.betaLeft;
 
     jest.clearAllMocks();
+    resetSaveFailureNotice();
     storageMock.loadGameProgress.mockReturnValue(null);
     storageMock.clearGameProgress.mockReturnValue(undefined);
     storageMock.saveLevelStart.mockReturnValue(true);
@@ -601,6 +603,57 @@ describe('gameController flow', () => {
       leaveForOtherTab();
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
       expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+    });
+
+    test('Use this tab after a win re-saves the next level', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = { level: 2, lives: 3, totalScore: 940 };
+      useThisTab();
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(2, 3, 940, gameState.timerMode);
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('Use this tab after a loss re-saves the retry', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = { level: 1, lives: 2, totalScore: 500 };
+      useThisTab();
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(1, 2, 500, gameState.timerMode);
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('Use this tab once the game has ended saves nothing', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = null;
+      useThisTab();
+      expect(storageMock.saveLevelStart).not.toHaveBeenCalled();
+      expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('Use this tab once the game has ended clears a save the other tab wrote', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = null;
+      storageMock.loadGameProgress.mockReturnValue({ level: 3 });
+      storageMock.clearGameProgress.mockReturnValue(true);
+      useThisTab();
+      expect(storageMock.clearGameProgress).toHaveBeenCalledTimes(1);
+      expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
+    });
+
+    test('Use this tab once the game has ended shows the notice when that save cannot be cleared', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = null;
+      storageMock.loadGameProgress.mockReturnValue({ level: 3 });
+      storageMock.clearGameProgress.mockReturnValue(false);
+      useThisTab();
+      expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+    });
+
+    test('Use this tab shows the save-failure notice when re-saving fails', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = { level: 2, lives: 3, totalScore: 940 };
+      storageMock.saveLevelStart.mockReturnValueOnce(false);
+      useThisTab();
+      expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
     });
   });
 

@@ -189,7 +189,23 @@ export function handleSavedGameChangedElsewhere() {
 
 export function useThisTab() {
   hideElement(dom.otherTabModal);
-  autoSaveProgress();
+  if (gameState.levelComplete) {
+    // autoSaveProgress() does nothing once the level is over, so re-save what
+    // the result dialog saved. A null save means the game ended (Game Over or
+    // the final level), so there is nothing to save.
+    const levelEndSave = gameState.levelEndSave;
+    if (levelEndSave) {
+      if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode)) {
+        reportSaveFailureOnce();
+      }
+    } else {
+      // The other tab may have saved after this game ended; drop that save so
+      // Continue cannot reopen it, and say so if it can't be removed.
+      clearProgressOrReport();
+    }
+  } else {
+    autoSaveProgress();
+  }
   if (timerWasActive) {
     gameState.timerActive = true;
     if (gameState.timerMode !== 'off') startTimer(
