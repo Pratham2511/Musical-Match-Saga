@@ -142,8 +142,7 @@ function bindEvents() {
   }
   if (dom.nextLevelHomeBtn) {
     dom.nextLevelHomeBtn.addEventListener('click', () => {
-      hideElement(dom.nextLevelModal);
-      showMenu();
+      goHome();
     });
   }
 

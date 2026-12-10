@@ -166,8 +166,7 @@ describe('script.js entry point', () => {
 
     byId('nextLevelModal').classList.remove('hidden');
     byId('nextLevelHomeBtn').click();
-    expect(isHidden('nextLevelModal')).toBe(true);
-    expect(gc.showMenu).toHaveBeenCalledTimes(1);
+    expect(gc.goHome).toHaveBeenCalledTimes(1);
   });
 
   test('game over modal buttons play again or go to the menu', () => {

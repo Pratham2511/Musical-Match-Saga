@@ -752,6 +752,13 @@ describe('gameController flow', () => {
   });
 
   describe('returning to the home screen', () => {
+    afterEach(() => {
+      // loadGameProgress is mocked per-test in this block; clear any
+      // unconsumed mockReturnValueOnce so a failing assertion cannot
+      // leak a save into the next test.
+      storageMock.loadGameProgress.mockReturnValue(null);
+    });
+
     test('showMenu displays the storage warning when storage is unavailable', () => {
       storageMock.canSave.mockReturnValue(false);
 
@@ -806,6 +813,8 @@ describe('gameController flow', () => {
       // Simulate level 1 win: board locked, Level Complete modal open, next level saved
       gameState.levelComplete = true;
       dom.nextLevelModal.classList.remove('hidden');
+      // showMenu() reads the save to decide whether to offer Continue, so the
+      // mock value must survive that read; the afterEach in this block resets it.
       storageMock.loadGameProgress.mockReturnValue({
         level: 2,
         lives: INITIAL_LIVES,
@@ -823,7 +832,6 @@ describe('gameController flow', () => {
       continueGame();
       expect(gameState.level).toBe(2);
       expect(gameState.levelComplete).toBe(false);
-      storageMock.loadGameProgress.mockReturnValue(null);
     });
   });
 
