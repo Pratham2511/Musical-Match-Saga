@@ -30,10 +30,13 @@ export function reportSaveFailureOnce() {
 }
 
 // clearGameProgress returns false both when there was nothing to clear and
-// when the write failed; only the second is a failed save.
+// when the write failed; only the second is a failed save. Returns false only
+// when a save was there and could not be cleared.
 export function clearProgressOrReport() {
-  if (loadGameProgress() === null) return;
-  if (!clearGameProgress()) reportSaveFailureOnce();
+  if (loadGameProgress() === null) return true;
+  if (clearGameProgress()) return true;
+  reportSaveFailureOnce();
+  return false;
 }
 
 // Lets tests show the notice again after a previous test already showed it.

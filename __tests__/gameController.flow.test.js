@@ -400,6 +400,17 @@ describe('gameController flow', () => {
     expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
   });
 
+  test('continueGame keeps the clear-failed notice when a damaged save cannot be removed', () => {
+    storageMock.loadGameProgress.mockReturnValue({ ...goodSave(), lives: 99 });
+    storageMock.clearGameProgress.mockReturnValue(false);
+
+    continueGame();
+
+    expect(gameState.level).toBe(1);
+    expect(dom.saveFailedNotice.textContent).toBe("Couldn't save your progress. Your browser may be blocking storage.");
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+  });
+
   test('startGame does not show the notice when there is no saved progress to clear', () => {
     storageMock.loadGameProgress.mockReturnValue(null);
     storageMock.clearGameProgress.mockReturnValue(false);

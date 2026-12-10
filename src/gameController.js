@@ -315,12 +315,13 @@ export function startGame() {
   hideGameOver();
 
   resetGame();
-  clearProgressOrReport(); // Clear any saved progress when starting new game
+  const cleared = clearProgressOrReport(); // Clear any saved progress when starting new game
   showGameUI();
 
   updateLivesDisplay(dom.livesDisplay, gameState.lives);
 
   startLevel(1);
+  return cleared;
 }
 
 export function restartGameFromBeginning() {
@@ -339,8 +340,11 @@ export function continueGame() {
 
   // A damaged or outdated save must never break the game
   if (!isValidSaveExceptBoard(savedProgress)) {
-    startGame();
-    showNotice("Your saved game couldn't be loaded, so a new game was started.");
+    // If the broken save could not be cleared, startGame() already told the
+    // player so; do not replace that warning with this one.
+    if (startGame()) {
+      showNotice("Your saved game couldn't be loaded, so a new game was started.");
+    }
     return;
   }
 
