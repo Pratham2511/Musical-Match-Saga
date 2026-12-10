@@ -233,15 +233,18 @@
   color: #fff;
 }
 
-#confirmHomeBtn:hover,
-#confirmNextLevelBtn:hover,
-#confirmRestartBtn:hover,
-#gameOverPlayAgainBtn:hover,
-#congratsPlayAgainBtn:hover,
-#otherTabUseThisBtn:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  transform: translateY(-2px);
+/* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
+@media (hover: hover) {
+  #confirmHomeBtn:hover,
+  #confirmNextLevelBtn:hover,
+  #confirmRestartBtn:hover,
+  #gameOverPlayAgainBtn:hover,
+  #congratsPlayAgainBtn:hover,
+  #otherTabUseThisBtn:hover {
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+    transform: translateY(-2px);
+  }
 }
 
 /* Second button */
@@ -255,16 +258,19 @@
   color: var(--color-primary-dark);
 }
 
-#cancelHomeBtn:hover,
-#nextLevelHomeBtn:hover,
-#cancelRestartBtn:hover,
-#gameOverHomeBtn:hover,
-#congratsHomeBtn:hover,
-#otherTabGoHomeBtn:hover {
-  background: #f0edff;
-  border-color: #8f72dd;
-  color: var(--color-primary-dark);
-  transform: translateY(-2px);
+/* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
+@media (hover: hover) {
+  #cancelHomeBtn:hover,
+  #nextLevelHomeBtn:hover,
+  #cancelRestartBtn:hover,
+  #gameOverHomeBtn:hover,
+  #congratsHomeBtn:hover,
+  #otherTabGoHomeBtn:hover {
+    background: #f0edff;
+    border-color: #8f72dd;
+    color: var(--color-primary-dark);
+    transform: translateY(-2px);
+  }
 }
 
 #cancelHomeBtn:focus-visible,

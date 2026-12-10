@@ -273,14 +273,16 @@ h1 {
   letter-spacing: normal;
 }
  
-/* Hover */
-#playBtn:hover,
-#howToPlayBtn:hover,
-#continueBtn:hover,
-#restartGameBtn:hover {
-  background: linear-gradient(90deg, #5c4cd6 0%, #8f72dd 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4);
+/* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
+@media (hover: hover) {
+  #playBtn:hover,
+  #howToPlayBtn:hover,
+  #continueBtn:hover,
+  #restartGameBtn:hover {
+    background: linear-gradient(90deg, #5c4cd6 0%, #8f72dd 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4);
+  }
 }
  
 /* Active */
@@ -555,13 +557,15 @@ h1 {
     padding-top: 0;
   }
  
-  /* Subtle hover lift on desktop */
-  #playBtn:hover,
-  #howToPlayBtn:hover,
-  #continueBtn:hover,
-  #restartGameBtn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 28px rgba(108, 92, 231, 0.45);
+  /* Subtle hover lift on desktop, hover-capable devices only */
+  @media (hover: hover) {
+    #playBtn:hover,
+    #howToPlayBtn:hover,
+    #continueBtn:hover,
+    #restartGameBtn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 28px rgba(108, 92, 231, 0.45);
+    }
   }
 }
  
