@@ -11,7 +11,7 @@ import {
   updateHighScoreDisplay,
   updateTimerDisplay
 } from './ui.js';
-import { getHighScore, getHighestLevel, loadGameProgress, clearGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState } from './storage.js';
+import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState } from './storage.js';
 import {
   getSafeSymbol,
   hasPossibleMoves,
@@ -25,7 +25,7 @@ import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
 import { startTimer, stopTimer } from './timer.js';
 import { wireUpCellEvents } from './events.js';
 import { showElement, hideElement, announce } from './utils.js';
-import { reportSaveFailureOnce, showNotice } from './saveFailureNotice.js';
+import { reportSaveFailureOnce, showNotice, clearProgressOrReport } from './saveFailureNotice.js';
 import * as dom from './domElements.js';
 
 /* -----------------------------------
@@ -315,7 +315,7 @@ export function startGame() {
   hideGameOver();
 
   resetGame();
-  clearGameProgress(); // Clear any saved progress when starting new game
+  clearProgressOrReport(); // Clear any saved progress when starting new game
   showGameUI();
 
   updateLivesDisplay(dom.livesDisplay, gameState.lives);
@@ -324,8 +324,7 @@ export function startGame() {
 }
 
 export function restartGameFromBeginning() {
-  // Clear saved progress and start fresh
-  clearGameProgress();
+  // startGame() clears any saved progress and starts fresh
   startGame();
 }
 
@@ -372,7 +371,7 @@ export function continueGame() {
   if (savedProgress.movesLeft === 0) {
     gameState.totalScore = Math.max(0, savedProgress.totalScore - savedProgress.score);
     startLevel(savedProgress.level);
-    saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode);
+    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
     return;
   }
   

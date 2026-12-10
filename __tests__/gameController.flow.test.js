@@ -91,6 +91,7 @@ import * as levelOutcomesMock from '../src/levelOutcomes.js';
 import { LEVELS as mockLevels } from '../src/levels.js';
 import { gameState } from '../src/gameState.js';
 import { INITIAL_LIVES, BOARD_SIZE, SYMBOLS, TIMER_MODES } from '../src/constants.js';
+import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 import * as dom from '../src/domElements.js';
 import {
   resetGame,
@@ -180,8 +181,11 @@ describe('gameController flow', () => {
 
     jest.clearAllMocks();
     storageMock.loadGameProgress.mockReturnValue(null);
+    storageMock.clearGameProgress.mockReturnValue(undefined);
+    storageMock.saveLevelStart.mockReturnValue(true);
     storageMock.canSave.mockReturnValue(true);
     storageMock.saveGameProgress.mockReturnValue(true);
+    resetSaveFailureNotice();
   });
 
   test('resetGame resets level, lives, score, and totalScore', () => {
@@ -262,6 +266,8 @@ describe('gameController flow', () => {
 
   test('startGame resets state, clears saved progress, and starts level 1', () => {
     gameState.level = 3;
+    storageMock.loadGameProgress.mockReturnValueOnce({ level: 1 });
+    storageMock.clearGameProgress.mockReturnValue(true);
     startGame();
     expect(storageMock.clearGameProgress).toHaveBeenCalled();
     expect(gameState.level).toBe(1);
@@ -278,6 +284,8 @@ describe('gameController flow', () => {
 
   test('restartGameFromBeginning clears progress then starts a new game', () => {
     gameState.level = 2;
+    storageMock.loadGameProgress.mockReturnValue({ level: 1 });
+    storageMock.clearGameProgress.mockReturnValue(true);
     restartGameFromBeginning();
     expect(storageMock.clearGameProgress).toHaveBeenCalled();
     expect(gameState.level).toBe(1);
@@ -311,7 +319,7 @@ describe('gameController flow', () => {
   });
 
   test('continueGame falls back to a new game when the saved level no longer exists', () => {
-    storageMock.loadGameProgress.mockReturnValueOnce({
+    storageMock.loadGameProgress.mockReturnValue({
       level: 999,
       lives: 1,
       score: 0,
@@ -321,6 +329,7 @@ describe('gameController flow', () => {
       objectives: {},
       boardState: [],
     });
+    storageMock.clearGameProgress.mockReturnValue(true);
     continueGame();
     expect(gameState.level).toBe(1);
     expect(storageMock.clearGameProgress).toHaveBeenCalled();
@@ -367,13 +376,46 @@ describe('gameController flow', () => {
     ])('continueGame starts a new game and says so when %s', (_name, damage) => {
     const save = goodSave();
     damage(save);
-    storageMock.loadGameProgress.mockReturnValueOnce(save);
+    storageMock.loadGameProgress.mockReturnValue(save);
+    storageMock.clearGameProgress.mockReturnValue(true);
     continueGame();
     expect(gameState.level).toBe(1);
     expect(gameState.lives).toBe(INITIAL_LIVES);
     expect(storageMock.clearGameProgress).toHaveBeenCalled();
     // 👇 paste the two lines HERE
     expect(dom.saveFailedNotice.textContent).toBe("Your saved game couldn't be loaded, so a new game was started.");
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+  });
+
+  test('restartGameFromBeginning shows the notice when clearing saved progress fails', () => {
+    storageMock.loadGameProgress.mockReturnValue({ level: 1 });
+    storageMock.clearGameProgress.mockReturnValue(false);
+
+    restartGameFromBeginning();
+
+    expect(storageMock.clearGameProgress).toHaveBeenCalledTimes(1);
+    expect(dom.saveFailedNotice.textContent).toBe("Couldn't save your progress. Your browser may be blocking storage.");
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+  });
+
+  test('startGame does not show the notice when there is no saved progress to clear', () => {
+    storageMock.loadGameProgress.mockReturnValue(null);
+    storageMock.clearGameProgress.mockReturnValue(false);
+
+    startGame();
+
+    expect(storageMock.clearGameProgress).not.toHaveBeenCalled();
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
+  });
+
+  test('continueGame shows the notice when repairing a zero-move save fails', () => {
+    storageMock.loadGameProgress.mockReturnValue({ ...goodSave(), movesLeft: 0 });
+    storageMock.saveLevelStart.mockReturnValue(false);
+
+    continueGame();
+
+    expect(storageMock.saveLevelStart).toHaveBeenCalledWith(2, 2, 60, 'normal');
+    expect(dom.saveFailedNotice.textContent).toBe("Couldn't save your progress. Your browser may be blocking storage.");
     expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
   });
 
