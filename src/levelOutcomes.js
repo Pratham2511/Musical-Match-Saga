@@ -1,8 +1,9 @@
 // levelOutcomes.js - Handles win/lose outcomes for levels
 import { gameState } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { getHighScore, saveHighScore, saveHighestLevel, clearGameProgress, saveLevelStart } from './storage.js';
+import { getHighScore, saveHighScore, saveHighestLevel, clearGameProgress, saveLevelStart, loadGameProgress } from './storage.js';
 import { announce, formatScore } from './utils.js';
+import { reportSaveFailureOnce } from './saveFailureNotice.js';
 import { stopTimer } from './timer.js';
 import { MOVE_BONUS, TIME_BONUS } from './constants.js';
 import { updateLivesDisplay, updateScoreDisplay, updateTotalScoreDisplay } from './ui.js';
@@ -28,6 +29,13 @@ function rememberBestScore() {
 function toggleNewBest(id, isNewBest) {
     const line = document.getElementById(id);
     if (line) line.classList.toggle('hidden', !isNewBest);
+}
+
+// clearGameProgress returns false both when there was nothing to clear and
+// when the write failed; only the second is a failed save.
+function clearProgressOrReport() {
+    if (loadGameProgress() === null) return;
+    if (!clearGameProgress()) reportSaveFailureOnce();
 }
 
 // Adds points for moves and seconds left to the score and total score, and updates the display.
@@ -60,7 +68,7 @@ export function handleLevelWin() {
     // Save the best score after every level won, not only the last. It is
     // saved silently: only the final results announce a new best.
     rememberBestScore();
-    saveHighScore(gameState.totalScore);
+    if (!saveHighScore(gameState.totalScore).saved) reportSaveFailureOnce();
 
     if (isFinalLevel) {
         const finalScore = gameState.totalScore;
@@ -69,8 +77,8 @@ export function handleLevelWin() {
         // The score is already saved, so compare with the best from the start.
         const isNewBest = finalScore > bestScoreAtStart;
         resetBestScoreAtStart();
-        saveHighestLevel(LEVELS.length);
-        clearGameProgress();
+        if (!saveHighestLevel(LEVELS.length).saved) reportSaveFailureOnce();
+        clearProgressOrReport();
 
         const congratsModal = document.getElementById('congratsModal');
         const congratsFinalScore = document.getElementById('congratsFinalScore');
@@ -87,8 +95,8 @@ export function handleLevelWin() {
 
     // Save before showing the modal, so leaving now resumes the next level.
     // Keep the live state on the completed level until Next Level is pressed.
-    saveHighestLevel(gameState.level);
-    saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode);
+    if (!saveHighestLevel(gameState.level).saved) reportSaveFailureOnce();
+    if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
 
     // Show next level modal and ensure Next Level button is visible
     const nextLevelModal = document.getElementById('nextLevelModal');
@@ -132,10 +140,10 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         // Save the score if it's a record. Earlier levels may have saved it
         // already, so compare with the best from when the game started.
         rememberBestScore();
-        saveHighScore(finalScore);
+        if (!saveHighScore(finalScore).saved) reportSaveFailureOnce();
         const isNewBest = finalScore > bestScoreAtStart;
         resetBestScoreAtStart();
-        clearGameProgress();
+        clearProgressOrReport();
 
         const gameOverModal = document.getElementById('gameOverModal');
         const gameOverFinalScore = document.getElementById('gameOverFinalScore');
@@ -164,7 +172,7 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     const totalEl = document.getElementById('totalScoreDisplay');
     if (scoreEl) updateScoreDisplay(scoreEl, gameState.score);
     if (totalEl) updateTotalScoreDisplay(totalEl, gameState.totalScore);
-    saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode);
+    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
 
     // Toggle UI elements for restart
     if (restartContainer) {

@@ -25,6 +25,7 @@ import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
 import { startTimer, stopTimer } from './timer.js';
 import { wireUpCellEvents } from './events.js';
 import { showElement, hideElement, announce } from './utils.js';
+import { reportSaveFailureOnce, showNotice } from './saveFailureNotice.js';
 import * as dom from './domElements.js';
 
 /* -----------------------------------
@@ -257,23 +258,6 @@ function getCurrentBoardState() {
   return board;
 }
 
-let saveFailureShown = false;
-let saveFailureTimeout = null;
-function showNotice(message) {
-  announce(message);
-  if (dom.saveFailedNotice) {
-    dom.saveFailedNotice.textContent = message;
-    showElement(dom.saveFailedNotice);
-    clearTimeout(saveFailureTimeout);
-    saveFailureTimeout = setTimeout(() => hideElement(dom.saveFailedNotice), 5000);
-  }
-}
-
-function reportSaveFailureOnce() {
-  if (saveFailureShown) return;
-  saveFailureShown = true;
-  showNotice("Couldn't save your progress. Your browser may be blocking storage.");
-}
 
 export function autoSaveProgress() {
   // Only save if game is active and not at menu

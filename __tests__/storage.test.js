@@ -28,13 +28,13 @@ describe('storage.js', () => {
   });
 
   test('saveHighScore saves a new high score', () => {
-    expect(saveHighScore(100)).toBe(true);
+    expect(saveHighScore(100)).toEqual({ isNewBest: true, saved: true });
     expect(getHighScore()).toBe(100);
   });
 
   test('saveHighScore does not update if score is lower', () => {
     saveHighScore(100);
-    expect(saveHighScore(50)).toBe(false);
+    expect(saveHighScore(50)).toEqual({ isNewBest: false, saved: true });
     expect(getHighScore()).toBe(100);
   });
 
@@ -43,13 +43,13 @@ describe('storage.js', () => {
   });
 
   test('saveHighestLevel saves a new highest level', () => {
-    expect(saveHighestLevel(5)).toBe(true);
+    expect(saveHighestLevel(5)).toEqual({ updated: true, saved: true });
     expect(getHighestLevel()).toBe(5);
   });
 
   test('saveHighestLevel does not update if level is lower', () => {
     saveHighestLevel(5);
-    expect(saveHighestLevel(3)).toBe(false);
+    expect(saveHighestLevel(3)).toEqual({ updated: false, saved: true });
     expect(getHighestLevel()).toBe(5);
   });
 
@@ -69,8 +69,8 @@ describe('storage.js', () => {
     localStorage.setItem('musicalMatchSaga', stored);
     expect(getHighScore()).toBe(0);
     expect(getHighestLevel()).toBe(0);
-    expect(saveHighScore(12)).toBe(true);
-    expect(saveHighestLevel(2)).toBe(true);
+    expect(saveHighScore(12)).toEqual({ isNewBest: true, saved: true });
+    expect(saveHighestLevel(2)).toEqual({ updated: true, saved: true });
     expect(getHighScore()).toBe(12);
     expect(getHighestLevel()).toBe(2);
   });
@@ -83,16 +83,16 @@ describe('storage.js', () => {
 
   test('replaces decimal stored values with the next real score and level', () => {
     localStorage.setItem('musicalMatchSaga', JSON.stringify({ highestLevel: 2.5, highScore: 12.345 }));
-    expect(saveHighScore(12)).toBe(true);
-    expect(saveHighestLevel(2)).toBe(true);
+    expect(saveHighScore(12)).toEqual({ isNewBest: true, saved: true });
+    expect(saveHighestLevel(2)).toEqual({ updated: true, saved: true });
     const storedData = JSON.parse(localStorage.getItem('musicalMatchSaga'));
     expect(storedData.highScore).toBe(12);
     expect(storedData.highestLevel).toBe(2);
   });
 
   test('saveHighScore and saveHighestLevel ignore decimal input', () => {
-    expect(saveHighScore(12.5)).toBe(false);
-    expect(saveHighestLevel(2.5)).toBe(false);
+    expect(saveHighScore(12.5)).toEqual({ isNewBest: false, saved: true });
+    expect(saveHighestLevel(2.5)).toEqual({ updated: false, saved: true });
     expect(getHighScore()).toBe(0);
     expect(getHighestLevel()).toBe(0);
   });
@@ -104,14 +104,14 @@ describe('storage.js', () => {
 
   test('a stored highest level above the last playable level is replaced when the final level is saved', () => {
     localStorage.setItem('musicalMatchSaga', JSON.stringify({ highestLevel: LEVELS.length + 3 }));
-    expect(saveHighestLevel(LEVELS.length)).toBe(true);
+    expect(saveHighestLevel(LEVELS.length)).toEqual({ updated: true, saved: true });
     expect(getHighestLevel()).toBe(LEVELS.length);
     const storedData = JSON.parse(localStorage.getItem('musicalMatchSaga'));
     expect(storedData.highestLevel).toBe(LEVELS.length);
   });
 
   test('saveHighestLevel ignores a level above the last playable level', () => {
-    expect(saveHighestLevel(LEVELS.length + 1)).toBe(false);
+    expect(saveHighestLevel(LEVELS.length + 1)).toEqual({ updated: false, saved: true });
     expect(getHighestLevel()).toBe(0);
   });
 
@@ -202,7 +202,24 @@ describe('storage.js', () => {
     const setItemSpy = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota exceeded');
     });
-    expect(saveHighScore(100)).toBe(false);
+    expect(saveHighScore(100)).toEqual({ isNewBest: true, saved: false });
+    setItemSpy.mockRestore();
+  });
+
+  test('saveHighestLevel returns saved false when localStorage.setItem throws', () => {
+    const setItemSpy = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota exceeded');
+    });
+    expect(saveHighestLevel(5)).toEqual({ updated: true, saved: false });
+    setItemSpy.mockRestore();
+  });
+
+  test('saveHighScore reports a non-new-best as saved when the write would fail', () => {
+    saveHighScore(100);
+    const setItemSpy = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota exceeded');
+    });
+    expect(saveHighScore(50)).toEqual({ isNewBest: false, saved: true });
     setItemSpy.mockRestore();
   });
 

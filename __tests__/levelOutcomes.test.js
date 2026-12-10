@@ -5,6 +5,7 @@ import { handleLevelWin, handleLevelLose, resetBestScoreAtStart } from '../src/l
 import { LEVELS } from '../src/levels.js';
 import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveHighScore, saveHighestLevel, isValidSaveExceptBoard } from '../src/storage.js';
 import { BOARD_SIZE, SYMBOLS, TIMER_MODES, MOVE_BONUS, TIME_BONUS } from '../src/constants.js';
+import { resetSaveFailureNotice } from '../src/saveFailureNotice.js';
 
 describe('levelOutcomes', () => {
   beforeEach(() => {
@@ -617,6 +618,82 @@ describe('levelOutcomes', () => {
       handleLevelWin();
 
       expect(getHighScore()).toBe(800);
+    });
+  });
+
+  describe('failed saves at level end', () => {
+    const SAVE_FAILED_MESSAGE = "Couldn't save your progress. Your browser may be blocking storage.";
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      resetSaveFailureNotice();
+      document.body.innerHTML = `
+        <div id="sr-announcer"></div>
+        <div id="saveFailedNotice" class="save-failed-notice hidden"></div>
+        <div id="nextLevelModal" class="modal hidden">
+          <h2 id="nextLevelTitle">Level Complete!</h2>
+        </div>
+        <div id="gameOverModal" class="modal hidden">
+          <p id="gameOverLevel"></p>
+          <p id="gameOverFinalScore"></p>
+          <p id="gameOverNewBest" class="new-best hidden">New best score!</p>
+        </div>
+        <div id="congratsModal" class="modal hidden">
+          <p id="congratsFinalScore"></p>
+          <p id="congratsNewBest" class="new-best hidden">New best score!</p>
+        </div>`;
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    });
+
+    const blockSaves = () => jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+
+    const notice = () => document.getElementById('saveFailedNotice');
+    const noticeShown = () => !notice().classList.contains('hidden');
+
+    test('winning a level shows the notice when saving fails', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 2, score: 100, totalScore: 300, movesLeft: 4, timer: 23 });
+      handleLevelWin();
+      expect(noticeShown()).toBe(true);
+      expect(notice().textContent).toBe(SAVE_FAILED_MESSAGE);
+    });
+
+    test('winning a level does not show the notice when saving works', () => {
+      Object.assign(gameState, { level: 1, lives: 2, score: 100, totalScore: 300, movesLeft: 4, timer: 23 });
+      handleLevelWin();
+      expect(noticeShown()).toBe(false);
+    });
+
+    test('completing the final level shows the notice when saving fails, but still says new best', () => {
+      blockSaves();
+      Object.assign(gameState, { level: LEVELS.length, lives: 2, score: 125, totalScore: 5400 });
+      handleLevelWin();
+      expect(noticeShown()).toBe(true);
+      expect(notice().textContent).toBe(SAVE_FAILED_MESSAGE);
+      expect(document.getElementById('congratsNewBest').classList.contains('hidden')).toBe(false);
+    });
+
+    test('losing a level shows the notice when saving the retry fails', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 300 });
+      handleLevelLose(null, null, null);
+      expect(noticeShown()).toBe(true);
+      expect(notice().textContent).toBe(SAVE_FAILED_MESSAGE);
+    });
+
+    test('reaching game over shows the notice when saving fails, but still says new best', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 1, score: 100, totalScore: 1240 });
+      handleLevelLose(null, null, null);
+      expect(noticeShown()).toBe(true);
+      expect(notice().textContent).toBe(SAVE_FAILED_MESSAGE);
+      expect(document.getElementById('gameOverNewBest').classList.contains('hidden')).toBe(false);
     });
   });
 });

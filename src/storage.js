@@ -62,9 +62,11 @@ export function saveHighScore(score) {
   // Only update if new score is a whole number and higher than the cleaned stored score
   if (Number.isInteger(score) && score > cleanHighScore(parsed.highScore)) {
     parsed.highScore = score;
-    return writeStore(parsed); // true indicates new high score
+    // A new best and whether the write succeeded are separate results:
+    // a score that is not a new best is not a failed save.
+    return { isNewBest: true, saved: writeStore(parsed) };
   }
-  return false;
+  return { isNewBest: false, saved: true };
 }
 
 export function getHighestLevel() {
@@ -77,9 +79,10 @@ export function saveHighestLevel(level) {
   // Only update if new level is valid and higher than the cleaned stored level
   if (isWholeNumberInRange(level, 0, LEVELS.length) && level > cleanHighestLevel(parsed.highestLevel)) {
     parsed.highestLevel = level;
-    return writeStore(parsed);
+    // As with saveHighScore: a level that is not higher is not a failed save.
+    return { updated: true, saved: writeStore(parsed) };
   }
-  return false;
+  return { updated: false, saved: true };
 }
 
 export function saveGameProgress(gameState, boardState) {
