@@ -335,10 +335,13 @@ body:has(.container.game-active) .site-footer {
   box-shadow: 0 4px 10px rgba(30, 30, 80, 0.12);
 }
 
-.home-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(30, 30, 80, 0.18);
+/* Hover — wrapped so a tap on a touch screen cannot leave the lift stuck on */
+@media (hover: hover) {
+  .home-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(30, 30, 80, 0.18);
+  }
 }
 
 .home-btn:active {
