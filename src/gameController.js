@@ -183,7 +183,7 @@ export function handleSavedGameChangedElsewhere() {
   stopTimer(gameState);
   showElement(dom.otherTabModal);
   dom.otherTabUseThisBtn?.focus();
-  announce('This game was changed in another tab.');
+  announce('Your game was saved in another tab. Which game do you want to keep?');
 }
 
 export function useThisTab() {
