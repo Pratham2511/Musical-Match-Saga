@@ -198,6 +198,10 @@ export function useThisTab() {
       if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode)) {
         reportSaveFailureOnce();
       }
+    } else if (loadGameProgress() !== null && !clearGameProgress()) {
+      // The other tab may have saved after this game ended; drop that save so
+      // Continue cannot reopen it, and say so if it can't be removed.
+      reportSaveFailureOnce();
     }
   } else {
     autoSaveProgress();

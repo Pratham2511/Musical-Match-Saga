@@ -577,6 +577,25 @@ describe('gameController flow', () => {
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
     });
 
+    test('Use this tab once the game has ended clears a save the other tab wrote', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = null;
+      storageMock.loadGameProgress.mockReturnValue({ level: 3 });
+      storageMock.clearGameProgress.mockReturnValue(true);
+      useThisTab();
+      expect(storageMock.clearGameProgress).toHaveBeenCalledTimes(1);
+      expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
+    });
+
+    test('Use this tab once the game has ended shows the notice when that save cannot be cleared', () => {
+      gameState.levelComplete = true;
+      gameState.levelEndSave = null;
+      storageMock.loadGameProgress.mockReturnValue({ level: 3 });
+      storageMock.clearGameProgress.mockReturnValue(false);
+      useThisTab();
+      expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+    });
+
     test('Use this tab shows the save-failure notice when re-saving fails', () => {
       gameState.levelComplete = true;
       gameState.levelEndSave = { level: 2, lives: 3, totalScore: 940 };
