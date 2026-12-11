@@ -12,6 +12,7 @@ export function startTimer(gameState, timerDisplay, handleLevelLose) {
   clearInterval(gameState.timerInterval);
   // A new countdown never starts paused
   gameState.timerPaused = false;
+  gameState.modalTimerPaused = false;
   const announcedPoints = new Set();
 
   if (gameState.timerActive) {
@@ -19,7 +20,7 @@ export function startTimer(gameState, timerDisplay, handleLevelLose) {
   }
 
   gameState.timerInterval = setInterval(() => {
-    if (!gameState.timerActive || gameState.timerPaused) return;
+    if (!gameState.timerActive || gameState.timerPaused || gameState.modalTimerPaused) return;
 
     gameState.timer = Math.max(0, gameState.timer - 1);
     updateTimerDisplay(timerDisplay, gameState.timer);
@@ -55,13 +56,24 @@ export function stopTimer(gameState) {
 // Pauses the countdown while a modal is open. Returns whether it was running.
 export function pauseTimerForModal(gameState) {
   const wasRunning = !gameState.levelComplete && gameState.timerActive;
-  if (wasRunning) gameState.timerActive = false;
+  if (wasRunning) {
+    gameState.timerActive = false;
+    // Record that a modal (not the timer itself) holds the pause, so the
+    // other-tab handler can still treat the timer as running.
+    gameState.modalTimerPaused = true;
+  }
   return wasRunning;
 }
 
-export function resumeTimerAfterModal(gameState, wasRunning) {
+export function resumeTimerAfterModal(gameState, wasRunning, restart) {
+  gameState.modalTimerPaused = false;
   if (wasRunning && !gameState.levelComplete) {
     gameState.timerActive = true;
+    // If the interval was cleared while the modal was open (an other-tab
+    // change stops it), start it again instead of leaving a frozen timer.
+    if (gameState.timerInterval === null && gameState.timerMode !== 'off' && typeof restart === 'function') {
+      restart();
+    }
   }
 }
 

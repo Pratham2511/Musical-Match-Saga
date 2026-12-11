@@ -17,7 +17,8 @@ import {
   handleSavedGameChangedElsewhere,
   setTimerMode,
   useThisTab,
-  leaveForOtherTab
+  leaveForOtherTab,
+  restartTimerForLevel
 } from './gameController.js';
 import { STORAGE_KEY, getTimerMode, canSave } from './storage.js';
 
@@ -75,11 +76,11 @@ function bindEvents() {
         }
         function handleCancel() {
           cleanup();
-          resumeTimerAfterModal(gameState, wasRunning);
+          resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
         }
         function handleClose() {
           cleanup();
-          resumeTimerAfterModal(gameState, wasRunning);
+          resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
         }
         function handleCloseKey(e) {
           if (e.key === 'Enter' || e.key === ' ') {
