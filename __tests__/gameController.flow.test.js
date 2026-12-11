@@ -783,6 +783,7 @@ describe('gameController flow', () => {
       // loadGameProgress is mocked per-test in this block; clear any
       // unconsumed mockReturnValueOnce so a failing assertion cannot
       // leak a save into the next test.
+      storageMock.loadGameProgress.mockReset();
       storageMock.loadGameProgress.mockReturnValue(null);
     });
 
