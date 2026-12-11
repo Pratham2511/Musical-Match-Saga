@@ -172,6 +172,8 @@ describe('gameController flow', () => {
       timer: 0,
       timerInterval: null,
       timerActive: false,
+      timerPaused: false,
+      modalTimerPaused: false,
       timerMode: 'normal',
       lives: INITIAL_LIVES,
       draggedCell: null,
@@ -598,6 +600,31 @@ describe('gameController flow', () => {
       expect(timerMock.startTimer).toHaveBeenCalled();
       expect(gameState.timerActive).toBe(true);
       expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+    });
+
+    test('with the Home window open, an other-tab change keeps the timer paused until the window closes', () => {
+      dom.gameBoardContainer.classList.remove('hidden');
+      // pauseTimerForModal() set timerActive to false while the Home window is open.
+      gameState.timerActive = false;
+      gameState.modalTimerPaused = true;
+      handleSavedGameChangedElsewhere();
+      expect(timerMock.stopTimer).toHaveBeenCalled();
+      useThisTab();
+      expect(storageMock.saveGameProgress).toHaveBeenCalled();
+      expect(gameState.timerActive).toBe(true);
+      // The Home window is still open: the countdown must not run yet.
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
+    });
+
+    test('with the timer set to off, nothing starts a countdown', () => {
+      dom.gameBoardContainer.classList.remove('hidden');
+      gameState.timerMode = 'off';
+      gameState.timerActive = true; // 'off' keeps timerActive true so moves stay allowed
+      handleSavedGameChangedElsewhere();
+      useThisTab();
+      expect(timerMock.startTimer).not.toHaveBeenCalled();
+      expect(gameState.timerActive).toBe(true);
     });
 
     test('Go home keeps the other tab save and shows the menu', () => {

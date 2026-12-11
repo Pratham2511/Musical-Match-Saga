@@ -217,7 +217,11 @@ export function handleSavedGameChangedElsewhere() {
     return;
   }
 
-  timerWasActive = gameState.timerActive;
+  // The timer may be paused by an open window (pauseTimerForModal() sets
+  // timerActive to false while the level is still in play). Treat the timer
+  // as running while a window holds the pause, so "Keep this game" restores
+  // the countdown once the last window has closed.
+  timerWasActive = gameState.timerActive || gameState.timerPaused || gameState.modalTimerPaused;
   gameState.timerActive = false;
   stopTimer(gameState);
 
@@ -252,13 +256,24 @@ export function useThisTab() {
   }
   if (timerWasActive) {
     gameState.timerActive = true;
-    if (gameState.timerMode !== 'off') startTimer(
-      gameState,
-      dom.timerDisplay,
-      () => handleLevelLose(dom.restartLevelModal, dom.confirmRestartBtn, dom.confirmNextLevelBtn)
-    );
+    // While a window that pauses the timer (e.g. the Home confirmation) is
+    // still open, keep the countdown paused; resumeTimerAfterModal() starts
+    // the interval again when that window closes.
+    if (gameState.timerMode !== 'off' && !gameState.modalTimerPaused) restartTimerForLevel();
   }
   timerWasActive = false;
+}
+
+// Starts (or restarts) the countdown for the level in play. Used both when
+// "Keep this game" resumes the tab and when a modal that had paused the
+// timer closes after the interval was cleared.
+export function restartTimerForLevel() {
+  if (gameState.timerMode === 'off') return;
+  startTimer(
+    gameState,
+    dom.timerDisplay,
+    () => handleLevelLose(dom.restartLevelModal, dom.confirmRestartBtn, dom.confirmNextLevelBtn)
+  );
 }
 
 export function leaveForOtherTab() {

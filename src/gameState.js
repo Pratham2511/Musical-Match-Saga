@@ -11,6 +11,8 @@ export let gameState = {
   timer: 0,
   timerInterval: null,
   timerActive: false,
+  timerPaused: false,
+  modalTimerPaused: false,
   timerMode: 'normal',
   lives: INITIAL_LIVES,
   draggedCell: null,

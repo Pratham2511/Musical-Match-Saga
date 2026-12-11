@@ -29,6 +29,7 @@ jest.mock('../src/gameController.js', () => ({
   setTimerMode: jest.fn(),
   useThisTab: jest.fn(),
   leaveForOtherTab: jest.fn(),
+  restartTimerForLevel: jest.fn(),
 }));
 
 let gc;
@@ -398,6 +399,32 @@ describe('script.js entry point', () => {
       byId('cancelHomeBtn').click();
       jest.advanceTimersByTime(1000);
       expect(gameState.timer).toBe(14);
+    });
+
+    test('closing the Home window after an other-tab change restarts the cleared interval', () => {
+      jest.useFakeTimers();
+      try {
+        byId('game-board-container').classList.remove('hidden');
+        gameState.levelComplete = false;
+        gameState.timerActive = true;
+        gameState.timer = 15;
+        timer.startTimer(gameState, byId('timerDisplay'), jest.fn());
+
+        // Home pauses the countdown; the other-tab handler then stops the interval.
+        byId('homeBtn').click();
+        expect(gameState.modalTimerPaused).toBe(true);
+        timer.stopTimer(gameState);
+
+        // Closing the Home window must hand control back to the controller,
+        // which starts the interval again.
+        byId('cancelHomeBtn').click();
+        expect(gc.restartTimerForLevel).toHaveBeenCalledTimes(1);
+        expect(gameState.timerActive).toBe(true);
+        expect(gameState.modalTimerPaused).toBe(false);
+      } finally {
+        jest.useRealTimers();
+        timer.stopTimer(gameState);
+      }
     });
   });
 });

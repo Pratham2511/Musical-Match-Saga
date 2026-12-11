@@ -227,6 +227,60 @@ describe('pause while a modal is open', () => {
     resumeTimerAfterModal(gameState, wasRunning);
     expect(gameState.timerActive).toBe(false);
   });
+
+  test('records the modal pause and clears it on resume', () => {
+    gameState.timerActive = true;
+    gameState.levelComplete = false;
+    expect(pauseTimerForModal(gameState)).toBe(true);
+    expect(gameState.timerActive).toBe(false);
+    expect(gameState.modalTimerPaused).toBe(true);
+    resumeTimerAfterModal(gameState, true);
+    expect(gameState.modalTimerPaused).toBe(false);
+    expect(gameState.timerActive).toBe(true);
+  });
+
+  test('the countdown waits while a modal pause is recorded', () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '<div id="timer"></div>';
+    const display = document.getElementById('timer');
+    gameState.timer = 10;
+    gameState.timerActive = true;
+    startTimer(gameState, display, () => {});
+    // A window that pauses the timer is open, but the interval is live again
+    // (e.g. "Keep this game" restarted it): it must not count down yet.
+    gameState.modalTimerPaused = true;
+    jest.advanceTimersByTime(3000);
+    expect(gameState.timer).toBe(10);
+    gameState.modalTimerPaused = false;
+    jest.advanceTimersByTime(1000);
+    expect(gameState.timer).toBe(9);
+  });
+
+  test('restarts a cleared interval through the restart callback', () => {
+    gameState.timerMode = 'normal';
+    gameState.timerActive = true;
+    gameState.levelComplete = false;
+    pauseTimerForModal(gameState);
+    stopTimer(gameState); // what the other-tab handler does while the window is open
+    const restart = jest.fn();
+    resumeTimerAfterModal(gameState, true, restart);
+    expect(restart).toHaveBeenCalledTimes(1);
+    expect(gameState.timerActive).toBe(true);
+    expect(gameState.modalTimerPaused).toBe(false);
+  });
+
+  test('does not restart the interval when the timer mode is off', () => {
+    gameState.timerMode = 'off';
+    gameState.timerActive = true;
+    gameState.levelComplete = false;
+    pauseTimerForModal(gameState);
+    stopTimer(gameState);
+    const restart = jest.fn();
+    resumeTimerAfterModal(gameState, true, restart);
+    expect(restart).not.toHaveBeenCalled();
+    expect(gameState.timerActive).toBe(true);
+    gameState.timerMode = 'normal';
+  });
 });
 
 describe('pause while the page is hidden', () => {
