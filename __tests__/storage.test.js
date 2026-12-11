@@ -3,6 +3,8 @@
 import { LEVELS } from '../src/levels.js';
 import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES } from '../src/constants.js';
 import {
+  STORAGE_KEY,
+  BACKUP_KEY,
   getHighScore,
   saveHighScore,
   getHighestLevel,
@@ -322,5 +324,132 @@ describe('storage.js', () => {
     expect(getTimerMode()).toBe('normal');
     localStorage.setItem('musicalMatchSaga.timerMode', 'toString');
     expect(getTimerMode()).toBe('normal');
+  });
+
+  describe('damaged save backup', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('copies raw damaged data to musicalMatchSaga.backup once before saveHighScore overwrites it and warns without player data', () => {
+      const damaged = '{"highScore": 12';
+      localStorage.setItem(STORAGE_KEY, damaged);
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      expect(saveHighScore(50)).toEqual({ isNewBest: true, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBe(damaged);
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toEqual({ highScore: 50 });
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      const warningText = warnSpy.mock.calls[0].join(' ');
+      expect(warningText).toMatch(/damaged/i);
+      expect(warningText).toContain('musicalMatchSaga.backup');
+      expect(warningText).not.toContain('12');
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      // A second save leaves the backup intact and does not warn again.
+      expect(saveHighScore(100)).toEqual({ isNewBest: true, saved: true });
+      expect(saveHighestLevel(3)).toEqual({ updated: true, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBe(damaged);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not write a backup on reads or non-overwriting calls, and preserves raw text on saveHighestLevel and saveGameProgress', () => {
+      const damaged = '{"highScore": 12';
+      localStorage.setItem(STORAGE_KEY, damaged);
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(getHighScore()).toBe(0);
+      expect(getHighestLevel()).toBe(0);
+      expect(loadGameProgress()).toBeNull();
+      expect(clearGameProgress()).toBe(false);
+      expect(saveHighScore(0)).toEqual({ isNewBest: false, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(damaged);
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      expect(saveHighestLevel(2)).toEqual({ updated: true, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBe(damaged);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+
+      localStorage.clear();
+      localStorage.setItem(STORAGE_KEY, damaged);
+      expect(
+        saveGameProgress({ level: 1, lives: 5, score: 10, totalScore: 10, movesLeft: 9, timer: 30 }, [])
+      ).toBe(true);
+      expect(localStorage.getItem(BACKUP_KEY)).toBe(damaged);
+      expect(warnSpy).toHaveBeenCalledTimes(2);
+    });
+
+    test('keeps an existing backup when damaged data is overwritten again', () => {
+      const firstDamaged = '{"highScore": 12';
+      const newerDamaged = '{"highScore": 99';
+      localStorage.setItem(BACKUP_KEY, firstDamaged);
+      localStorage.setItem(STORAGE_KEY, newerDamaged);
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(saveHighScore(50)).toEqual({ isNewBest: true, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBe(firstDamaged);
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toEqual({ highScore: 50 });
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not write a backup or warn for good data, missing storage, or valid non-object JSON', () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(saveHighScore(50)).toEqual({ isNewBest: true, saved: true });
+      expect(saveHighScore(80)).toEqual({ isNewBest: true, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
+
+      localStorage.setItem(STORAGE_KEY, '[]');
+      expect(saveHighScore(90)).toEqual({ isNewBest: true, saved: true });
+      expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    test('handles empty raw text without creating an empty backup', () => {
+      localStorage.setItem(STORAGE_KEY, '');
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(getHighScore()).toBe(0);
+      expect(saveHighScore(50)).toEqual({ isNewBest: true, saved: true });
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toEqual({ highScore: 50 });
+      expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    test('distinguishes a localStorage read error from malformed data', () => {
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('storage blocked');
+      });
+
+      expect(getHighScore()).toBe(0);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    test('keeps damaged raw bytes intact if writing or checking the backup fails', () => {
+      const damaged = '{"highScore": 12';
+      localStorage.setItem(STORAGE_KEY, damaged);
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const originalSetItem = Storage.prototype.setItem;
+
+      jest.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+        if (key === BACKUP_KEY) {
+          throw new Error('quota exceeded');
+        }
+        return originalSetItem.call(this, key, value);
+      });
+
+      expect(saveHighScore(50)).toEqual({ isNewBest: true, saved: false });
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(damaged);
+      expect(localStorage.getItem(BACKUP_KEY)).toBeNull();
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });
