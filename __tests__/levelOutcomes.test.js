@@ -43,6 +43,24 @@ describe('levelOutcomes', () => {
     document.body.removeChild(nextLevelModal);
   });
 
+  test('winning after a lost attempt shows the Next Level button again', () => {
+    document.body.innerHTML = `
+      <div id="nextLevelModal" class="hidden">
+        <button id="confirmNextLevelBtn">Next Level</button>
+      </div>`;
+    const modal = document.getElementById('nextLevelModal');
+    const button = document.getElementById('confirmNextLevelBtn');
+
+    handleLevelLose(null, null, button);
+    expect(button.classList.contains('hidden')).toBe(true);
+
+    resetGameState(LEVELS[0]);
+    handleLevelWin();
+
+    expect(modal.classList.contains('hidden')).toBe(false);
+    expect(button.classList.contains('hidden')).toBe(false);
+  });
+
   test.each([1, LEVELS.length - 1].flatMap(level =>
     Object.keys(TIMER_MODES).map(timerMode => [level, timerMode])
   ))('winning level %i saves the next level immediately with timer mode %s', (level, timerMode) => {
@@ -147,7 +165,11 @@ describe('levelOutcomes', () => {
   });
 
   test('handleLevelWin adds a bonus once for moves and time left', () => {
-    document.body.innerHTML = '<div id="nextLevelModal" class="hidden"></div><p id="levelScore" class="hidden"></p>';
+    document.body.innerHTML = `
+      <div id="scoreDisplay">Score: 100</div>
+      <div id="totalScoreDisplay">Total Score: 300</div>
+      <div id="nextLevelModal" class="hidden"></div>
+      <p id="levelScore" class="hidden"></p>`;
     gameState.movesLeft = 4;
     gameState.timer = 23;
     gameState.score = 100;
@@ -158,6 +180,8 @@ describe('levelOutcomes', () => {
     // 4 x 20 + 23 x 2 = 126
     expect(gameState.score).toBe(226);
     expect(gameState.totalScore).toBe(426);
+    expect(document.getElementById('scoreDisplay').textContent).toBe('Score: 226');
+    expect(document.getElementById('totalScoreDisplay').textContent).toBe('Total Score: 426');
     const levelScore = document.getElementById('levelScore');
     expect(levelScore.textContent).toBe('Score: 226');
     expect(levelScore.classList.contains('hidden')).toBe(false);
@@ -226,6 +250,11 @@ describe('levelOutcomes', () => {
   });
 
   test('handleLevelLose updates gameState and UI elements correctly', () => {
+    document.body.innerHTML = `
+      <div id="scoreDisplay">Score: 100</div>
+      <div id="totalScoreDisplay">Total Score: 300</div>`;
+    gameState.score = 100;
+    gameState.totalScore = 300;
     const restartContainer = document.createElement('div');
     const restartBtn = document.createElement('button');
     const nextLevelBtn = document.createElement('button');
@@ -238,6 +267,8 @@ describe('levelOutcomes', () => {
     expect(gameState.levelComplete).toBe(true);
     expect(gameState.timerActive).toBe(false);
     expect(gameState.lives).toBe(2); // Assuming it decrements from 3
+    expect(document.getElementById('scoreDisplay').textContent).toBe('Score: 0');
+    expect(document.getElementById('totalScoreDisplay').textContent).toBe('Total Score: 200');
     expect(restartContainer.classList.contains('hidden')).toBe(false);
     expect(restartBtn.classList.contains('hidden')).toBe(false);
     expect(nextLevelBtn.classList.contains('hidden')).toBe(true);
