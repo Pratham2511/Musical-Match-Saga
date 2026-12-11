@@ -119,15 +119,19 @@ describe('trySwap', () => {
   test('clears the selected tile, including a stale copy, when a swap starts', async () => {
     const staleCopy = makeCell('🎶');
     staleCopy.classList.add('selected');
+    staleCopy.setAttribute('aria-pressed', 'true');
     gameBoard.append(staleCopy);
     setSelectedCell(sourceCell);
     sourceCell.classList.add('selected');
+    sourceCell.setAttribute('aria-pressed', 'true');
     boardMock.findMatches.mockReturnValueOnce([]);
 
     await trySwap(sourceCell, targetCell);
 
     expect(gameState.selectedCell).toBeNull();
     expect(gameBoard.querySelectorAll('.selected').length).toBe(0);
+    expect(staleCopy.hasAttribute('aria-pressed')).toBe(false);
+    expect(sourceCell.hasAttribute('aria-pressed')).toBe(false);
   });
 
   test('reverts the swap and does nothing else when it creates no match', async () => {
