@@ -47,6 +47,15 @@ describe('index.html aria-labels', () => {
   ])('#%s has no aria-label', (id) => {
     expect(document.getElementById(id).hasAttribute('aria-label')).toBe(false);
   });
+
+  test('the other-tab dialog keeps its heading, message and button wording', () => {
+    expect(document.getElementById('otherTabTitle').textContent).toBe("You're also playing in another tab");
+    expect(document.getElementById('otherTabMessage').textContent).toBe(
+      'Your game was saved in another tab. Which game do you want to keep?'
+    );
+    expect(document.getElementById('otherTabUseThisBtn').textContent).toBe('Keep this game');
+    expect(document.getElementById('otherTabGoHomeBtn').textContent).toBe("Keep the other tab's game");
+  });
 });
 
 describe('home screen menu landmark', () => {
